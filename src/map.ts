@@ -713,14 +713,16 @@ export function createMap({
     ids: Iterable<string>,
     { towards, margin = 1.12, min = 46 }: { towards?: string; margin?: number; min?: number } = {},
   ): void {
+    const { clientWidth, clientHeight } = container
+    if (!clientWidth || !clientHeight) return // hidden map: it is framed again when it comes back
     const points = [...ids].flatMap((id) => nodes.get(id)?.group.position.clone() ?? [])
     if (!points.length) return
     const sphere = new THREE.Sphere().setFromPoints(points)
     const r = Math.max(sphere.radius, 10) + 9
     // Half-angles of what stays visible next to the panel.
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)
-    const vfov = Math.atan(half * (1 - covered.bottom / container.clientHeight))
-    const hfov = Math.atan(half * camera.aspect * (1 - covered.left / container.clientWidth))
+    const vfov = Math.atan(half * (1 - covered.bottom / clientHeight))
+    const hfov = Math.atan(half * camera.aspect * (1 - covered.left / clientWidth))
     const favorite = towards === undefined ? undefined : nodes.get(towards)
     if (favorite) sphere.center.lerp(favorite.group.position, 0.3)
     stepBack(sphere.center, Math.max(min, (r / Math.sin(Math.min(vfov, hfov))) * margin))
