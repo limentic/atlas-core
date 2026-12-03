@@ -21,14 +21,29 @@
   ],
   "scripts": {
     "check": "tsc",
-    "example": "esbuild example/app.ts --bundle --format=iife --minify --target=es2022 --outfile=example/example.bundle.js"
+    "example": "esbuild example/app.ts --bundle --format=iife --minify --target=es2022 --outfile=example/example.bundle.js",
+    "lint": "eslint . --fix",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "eslint": "^10.16.0",
+    "eslint-config-airbnb-extended": "^3.3.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "eslint-config-airbnb-extended": {
+      "eslint": "$eslint"
+    }
   }
 }
