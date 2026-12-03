@@ -1,72 +1,95 @@
 # atlas-core
 
-Un moteur pour raconter un système en 3D, dans le navigateur : des planètes et leurs lunes, des liens où circulent des
-particules, des parcours guidés par une comète, des fiches, une recherche et une ambiance sonore générée en direct.
-Vous apportez les données, il fait le reste, sur ordinateur, tablette et téléphone. Il n'y a ni image ni fichier audio à
-charger.
+An engine to tell the story of a system in 3D, in the browser: planets and their moons, links with particles flowing
+along them, guided tours led by a comet, cards, a search and an ambience generated live. You bring the data, it does the
+rest, on computers, tablets and phones. There is no image or audio file to load.
 
-## Essayer
+## Try it
 
 ```shell
 npm install
-npm run exemple
-open exemple/index.html     # marche en file://, sans serveur
+npm run example
+open example/index.html     # works from file://, without a server
 ```
 
-L'exemple, [exemple/app.js](exemple/app.js), est un atlas complet du système solaire en une page de code.
+The example, [example/app.ts](example/app.ts), is a complete atlas of the solar system, in English and French.
 
-## S'en servir
+## Use it
 
-```js
-import { creerAtlas, esc } from 'atlas-core';
+```ts
+import { createAtlas, esc, type Atlas } from 'atlas-core';
 import 'atlas-core/atlas.css';
 
-const atlas = creerAtlas({
-  cle: 'mon-atlas',              // préfixe des réglages gardés dans le navigateur
-  titre: 'Mon atlas',
+const atlas: Atlas = createAtlas({
+  key: 'my-atlas',               // prefix of the settings kept in the browser
+  title: 'My atlas',
   refs: {
     svc: {
-      ouvrir: (id) => atlas.lecteur(esc(id), `<h2 class="titre-lecteur">${esc(id)}</h2>`),
-      noeud: (id) => id,         // le nœud de la carte qui va avec la fiche
+      open: (id) => atlas.read(esc(id), `<h2 class="reader-title">${esc(id)}</h2>`),
+      node: (id) => id,          // the node of the map that goes with the card
     },
   },
-  arbre: [{ cle: 'a', titre: 'Services', ico: '◉', lignes: [{ ref: 'svc:api', ico: '◉', nom: 'API' }] }],
-  carte: {
-    zones: { coeur: { nom: 'Cœur', couleur: '#7aa2ff' } },
-    noeuds: {
-      api: { nom: 'API', role: 'reçoit les appels', zone: 'coeur', ref: 'svc:api', rayon: 4, position: [-20, 0, 0] },
-      base: { nom: 'Base', role: 'garde les données', zone: 'coeur', ref: 'svc:base', forme: 'cylindre', rayon: 3, position: [20, 0, 0] },
+  tree: [{ key: 'a', title: 'Services', icon: '◉', rows: [{ ref: 'svc:api', icon: '◉', name: 'API' }] }],
+  map: {
+    zones: { core: { name: 'Core', color: '#7aa2ff' } },
+    nodes: {
+      api: { name: 'API', role: 'takes the calls', zone: 'core', ref: 'svc:api', radius: 4, position: [-20, 0, 0] },
+      db: { name: 'Database', role: 'keeps the data', zone: 'core', ref: 'svc:db', shape: 'cylinder', radius: 3, position: [20, 0, 0] },
     },
-    typesLiens: { appel: { nom: 'appels', trait: 'plein' } },
-    liens: [{ de: 'api', vers: 'base', type: 'appel', label: 'SQL' }],
+    linkTypes: { call: { name: 'calls' } },
+    links: [{ from: 'api', to: 'db', type: 'call', label: 'SQL' }],
   },
 });
-atlas.demarrer();
+atlas.start();
 ```
 
-Tout lien de la page est une référence `type:identifiant` portée par `data-ref`. `tour:`, `schema:` et `tab:` sont
-compris d'office ; les autres types sont ceux de `refs`.
+Every link of the page is a `type:id` reference carried by `data-ref`. `tour:`, `diagram:` and `tab:` are built in; the
+other types are those of `refs`.
 
-| Fichier | Rôle |
+The package ships its TypeScript source, for a bundler that reads it (esbuild, Vite…). `npm run check` type-checks it in
+strict mode.
+
+## Languages
+
+The interface speaks English and French. An atlas says which languages it speaks, and translates its own data:
+
+```ts
+import { setupLocale, translate, type Translation } from 'atlas-core';
+
+const data = { title: 'My atlas', planets: ['Earth', 'Mars'] };
+const fr: Translation<typeof data> = { title: 'Mon atlas', planets: ['Terre'] };   // only what changes
+
+const locale = setupLocale('my-atlas', ['en', 'fr']);      // the last choice, else the first one
+const texts = translate(data, locale === 'fr' ? fr : null);
+```
+
+With several languages, a menu appears at the top of the explorer. To add one to the interface, copy
+[source/locales/en.ts](source/locales/en.ts) and list it in [source/i18n.ts](source/i18n.ts).
+
+## Files
+
+| File | Role |
 | --- | --- |
-| `source/index.js` | `creerAtlas` : barre, explorateur, onglets, lecteur, recherche, clavier |
-| `source/carte.js` | `creerCarte` : la carte 3D, utilisable seule ; `animer` met ses liens à jour en direct (une supervision, par exemple), `detruire` la retire de la page |
-| `source/panneau.js` | Vues, interrupteurs et légende de la carte |
-| `source/parcours.js` | Parcours guidés |
-| `source/schemas.js` | Onglet de schémas, si la page charge Mermaid |
-| `source/pages.js` | `pageGlossaire` et `pageSuivi` (cases et notes gardées dans le navigateur) |
-| `source/son.js` | `creerSon` : musique et effets en Web Audio, utilisable seul |
-| `styles/atlas.css` | L'habillage |
+| `source/index.ts` | `createAtlas`: bar, explorer, tabs, reader, search, keyboard |
+| `source/map.ts` | `createMap`: the 3D map, usable on its own; `animate` updates its links live (for monitoring, say), `destroy` removes it from the page |
+| `source/panel.ts` | Views, switches and legend of the map |
+| `source/tours.ts` | Guided tours |
+| `source/resize.ts` | Side panels resized by dragging their edge |
+| `source/diagrams.ts` | Tab of diagrams, if the page loads Mermaid |
+| `source/pages.ts` | `glossaryPage` and `checklistPage` (boxes and notes kept in the browser) |
+| `source/sound.ts` | `createSound`: music and effects in Web Audio, usable on its own |
+| `source/i18n.ts`, `source/locales/` | Languages |
+| `styles/atlas.css` | The look |
 
-Les options de chaque fonction sont décrites au-dessus d'elle, dans le code. L'interface et le code sont en français.
+The options of each function are described by its types.
 
-## Licence
+## License
 
-Copyright (c) 2026 [Limentic](https://github.com/limentic), sous [Mozilla Public License 2.0](LICENSE). Vous pouvez vous en servir pour tout, y compris dans un produit commercial ou
-fermé. En échange :
+Copyright (c) 2026 [Limentic](https://github.com/limentic), under the [Mozilla Public License 2.0](LICENSE). You can use
+it for anything, including in a commercial or closed product. In return:
 
-- les fichiers d'atlas-core, modifiés ou non, restent sous cette licence et leur source reste accessible à ceux à qui
-  vous distribuez votre produit ;
-- les mentions d'auteur et de licence restent en place.
+- the files of atlas-core, modified or not, stay under this license, and their source stays available to the people you
+  distribute your product to;
+- the author and license notices stay in place.
 
-Vos propres fichiers gardent la licence que vous voulez. esbuild recopie les mentions à la fin du fichier construit.
+Your own files keep the license you want. esbuild copies the notices at the end of the built file.
