@@ -251,7 +251,8 @@ export function createMap({
   controls.dampingFactor = 0.06
   controls.autoRotate = true
   controls.autoRotateSpeed = S.rotation
-  controls.minDistance = S.distance[0]
+  const [minDistance, maxDistance] = S.distance
+  controls.minDistance = minDistance
 
   // ── Sky
   scene.add(new THREE.AmbientLight(0xc4ceff, S.light))
@@ -262,7 +263,7 @@ export function createMap({
   backlight.position.set(-50, -40, -50)
   scene.add(backlight)
   const starPositions = new Float32Array(S.stars.count * 3)
-  for (let i = 0; i < S.stars.count; i++) {
+  for (let i = 0; i < S.stars.count; i += 1) {
     const r = S.stars.radius + Math.random() * 520
     const th = Math.random() * Math.PI * 2
     const ph = Math.acos(2 * Math.random() - 1)
@@ -420,7 +421,7 @@ export function createMap({
     const satellites = def.shape ? [] : (def.moons ?? [])
     const orbits = satellites.length > S.moonsPerOrbit ? 2 : 1
     const orbitRadius = (i: number) => radius + (i === 0 ? 2.6 : 4.4)
-    for (let i = 0; satellites.length && i < orbits; i++) {
+    for (let i = 0; satellites.length && i < orbits; i += 1) {
       const circle = new THREE.Mesh(
         new THREE.RingGeometry(orbitRadius(i) - 0.03, orbitRadius(i) + 0.03, 96),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, side: THREE.DoubleSide }),
@@ -446,7 +447,7 @@ export function createMap({
       addPickable(mesh, { type: 'moon', id, index: i, ref: s.ref })
       orbit.add(mesh)
       const moonLabel = addLabel({
-        name: s.name.length > 34 ? s.name.slice(0, 32) + '…' : s.name,
+        name: s.name.length > 34 ? `${s.name.slice(0, 32)}…` : s.name,
         className: 'moon',
         color: zone.color,
         ref: s.ref,
@@ -636,7 +637,7 @@ export function createMap({
   head.visible = false
   scene.add(head)
   const tail: THREE.Sprite[] = []
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 28; i += 1) {
     const s = glow(0x9fd0ff, 0.6 * (1 - i / 28))
     s.scale.setScalar(3.6 * (1 - i / 32))
     s.visible = false
@@ -678,7 +679,7 @@ export function createMap({
   let distance = START_DISTANCE
   let covered = { bottom: 0, left: 0 } // pixels of the map hidden by a panel
   let onRotate: (rotating: boolean) => void = () => {}
-  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
   function rotate(value: boolean): void {
     if (controls.autoRotate === value) return
     controls.autoRotate = value
@@ -824,7 +825,8 @@ export function createMap({
     }
     for (const l of links) {
       const on = !!layers[l.type]
-      let o = on ? (full ? Math.max(l.rest, 0.24) : l.rest) : l.ghost
+      const rest = full ? Math.max(l.rest, 0.24) : l.rest
+      let o = on ? rest : l.ghost
       let flowing = on
       let name = 0
       if (!present(l.from) || !present(l.to)) {
@@ -951,7 +953,10 @@ export function createMap({
   }
 
   // ── Hover and click on the canvas
-  type Pickable = { mesh: StandardMesh; target: Target }
+  interface Pickable {
+    mesh: StandardMesh
+    target: Target
+  }
   const raycaster = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
   let pointed: Pickable | null = null
@@ -1088,7 +1093,8 @@ export function createMap({
       n.opacity += (n.target - n.opacity) * k
       n.hazeOpacity += (n.hazeTarget - n.hazeOpacity) * k
       n.body.material.opacity = n.opacity
-      n.halo.material.opacity = (id === focus ? 0.8 : n.def.shape ? 0.3 : 0.45) * n.opacity
+      const halo = n.def.shape ? 0.3 : 0.45
+      n.halo.material.opacity = (id === focus ? 0.8 : halo) * n.opacity
       n.shell.material.opacity = (n.def.shape ? 0.25 : 0.1) * n.opacity
       n.haze.material.opacity = n.hazeOpacity
       for (const moon of n.moons) moon.mesh.material.opacity = Math.min(1, n.opacity * 1.1)
@@ -1154,7 +1160,8 @@ export function createMap({
     placeMoons()
     renderer.render(scene, camera)
     labelRenderer.render(scene, camera)
-    if (++frames % 6 === 0 || staleLabels) refreshLabels()
+    frames += 1
+    if (frames % 6 === 0 || staleLabels) refreshLabels()
   }
 
   function resize(): void {
@@ -1169,7 +1176,7 @@ export function createMap({
     camera.updateProjectionMatrix()
     // A screen taller than wide sees less on the sides: we step back accordingly, twice as far at most.
     distance = START_DISTANCE * Math.min(2, Math.max(1, (1.25 * STRETCH.x) / camera.aspect, 0.9 * STRETCH.y))
-    controls.maxDistance = S.distance[1] * (distance / START_DISTANCE)
+    controls.maxDistance = maxDistance * (distance / START_DISTANCE)
     if (atRest && !flight) camera.position.sub(controls.target).setLength(distance).add(controls.target)
     renderer.render(scene, camera) // a resized canvas is blank until it is drawn again
   }

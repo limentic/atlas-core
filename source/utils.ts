@@ -2,6 +2,7 @@
 // Small helpers shared by the engine and by the atlases.
 
 /** The element matching `selector`; throws when it is missing. Use `querySelector` for an optional one. */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the element's type
 export function $<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T {
   const el = root.querySelector<T>(selector)
   if (!el) throw new Error(`Missing element: ${selector}`)
@@ -15,6 +16,7 @@ export const closest = (e: Event, selector: string): HTMLElement | null =>
   e.target instanceof Element ? e.target.closest<HTMLElement>(selector) : null
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+// eslint-disable-next-line @typescript-eslint/no-base-to-string -- the atlases pass texts and numbers
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c)
 /** Lower case without accents, to compare what people type. */
 export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -41,7 +43,7 @@ export function chip(ref: string, html: string, color?: string): string {
 /** Settings kept in the browser; unreadable or refused, they are {}. */
 export function load<T extends object>(key: string): Partial<T> {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? '') || {}
+    return (JSON.parse(localStorage.getItem(key) ?? '') || {}) as Partial<T>
   } catch {
     return {}
   }

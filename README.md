@@ -55,7 +55,7 @@ Every link of the page is a `type:id` reference carried by `data-ref`. `tour:`, 
 other types are those of `refs`.
 
 The package ships its TypeScript source, for a bundler that reads it (esbuild, Vite…). `npm run check` type-checks it in
-strict mode.
+strict mode, `npm run lint` applies the Airbnb rules, and `npm run format` runs Prettier.
 
 ## Languages
 

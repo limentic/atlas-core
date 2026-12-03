@@ -30,7 +30,7 @@ export function glossaryPage(
       .map(
         (
           t,
-        ) => `<article class="term" data-category="${esc(t.category)}" data-text="${esc(fold(t.term + ' ' + t.definition))}">
+        ) => `<article class="term" data-category="${esc(t.category)}" data-text="${esc(fold(`${t.term} ${t.definition}`))}">
       <h3>${esc(t.term)} <small>${esc(t.category)}</small></h3><p>${t.html ?? t.definition}</p>
       ${t.ref ? chip(t.ref, ui.seeInAtlas) : ''}</article>`,
       )

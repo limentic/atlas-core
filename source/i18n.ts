@@ -9,6 +9,7 @@ const LANGUAGES = { en: { name: 'English', strings: en }, fr: { name: 'Français
 export type Locale = keyof typeof LANGUAGES
 
 /** The interface in the current language. */
+// eslint-disable-next-line import-x/no-mutable-exports -- every module reads the language once it is chosen
 export let ui: Strings = en
 let current: Locale = 'en'
 let offered: readonly Locale[] = ['en']
@@ -35,7 +36,7 @@ export const languageMenu = (): string =>
     : `<select class="mini" id="language" title="${ui.language}" aria-label="${ui.language}">${offered.map((l) => `<option value="${l}"${l === current ? ' selected' : ''} title="${LANGUAGES[l].name}">${l.toUpperCase()}</option>`).join('')}</select>`
 export function chooseLanguage(locale: string): void {
   save(storageKey, { locale })
-  location.reload()
+  window.location.reload()
 }
 
 /**
@@ -52,15 +53,17 @@ export type Translation<T> = T extends string
         ? { readonly [K in keyof T]?: Translation<T[K]> }
         : never
 
-/** `data` with the texts found in `translation`; the rest is kept as is. */
-export function translate<T>(data: T, translation: Translation<T> | null | undefined): T
-export function translate(data: unknown, translation: unknown): unknown {
+const isList = (x: unknown): x is readonly unknown[] => Array.isArray(x)
+function overlay(data: unknown, translation: unknown): unknown {
   if (translation === undefined || translation === null) return data
-  if (Array.isArray(data) && Array.isArray(translation)) return data.map((item, i) => translate(item, translation[i]))
+  if (isList(data) && isList(translation)) return data.map((item, i) => overlay(item, translation[i]))
   if (typeof data === 'object' && data !== null) {
-    const texts = new Map(Object.entries(translation))
-    if (Array.isArray(data)) return data.map((item) => translate(item, texts.get(item.id)))
-    return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, translate(v, texts.get(k))]))
+    const texts = new Map<string, unknown>(Object.entries(translation))
+    if (isList(data)) return data.map((item) => overlay(item, texts.get((item as { id: string }).id)))
+    return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, overlay(v, texts.get(k))]))
   }
   return translation
 }
+/** `data` with the texts found in `translation`; the rest is kept as is. */
+export const translate = <T>(data: T, translation: Translation<T> | null | undefined): T =>
+  overlay(data, translation) as T

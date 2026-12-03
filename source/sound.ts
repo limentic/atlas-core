@@ -13,14 +13,16 @@ const between = (a: number, b: number) => a + Math.random() * (b - a)
 const PENTATONIC = new Set([2, 4, 6, 9, 11]) // D E F♯ A B: consonant over every chord of the progression
 function scale(low: number, high: number): number[] {
   const notes = []
-  for (let m = low; m <= high; m++) if (PENTATONIC.has(m % 12)) notes.push(m)
+  for (let m = low; m <= high; m += 1) if (PENTATONIC.has(m % 12)) notes.push(m)
   return notes
 }
+/* eslint-disable no-bitwise -- a hash works on bits */
 function hash(key: string): number {
   let h = 2166136261
   for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   return h >>> 0
 }
+/* eslint-enable no-bitwise */
 // A key (module, file, label) always gives the same note: each planet has its own voice.
 function noteOf(key: string | undefined, low: number, high: number): number {
   const notes = scale(low, high)
@@ -65,10 +67,10 @@ function room(ctx: BaseAudioContext, duration: number): AudioBuffer {
   const rate = ctx.sampleRate
   const n = Math.floor(rate * duration)
   const buffer = ctx.createBuffer(2, n, rate)
-  for (let c = 0; c < 2; c++) {
+  for (let c = 0; c < 2; c += 1) {
     const data = buffer.getChannelData(c)
     let lowpass = 0
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i += 1) {
       const t = i / n
       lowpass += (Math.random() * 2 - 1 - lowpass) * (0.65 - 0.6 * t)
       data[i] = lowpass * (1 - t) ** 2.4 * Math.min(1, i / (rate * 0.015))
@@ -118,7 +120,7 @@ function createEngine<C extends BaseAudioContext>(ctx: C, { volume = 0.55, effec
   fx.gain.value = effects ? 1 : 0
   const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
   const data = noise.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
   return { ctx, master, music, fx, fxEcho: echo(fx, 0.33, 0.3), echo, noise }
 }
 type Engine = Omit<ReturnType<typeof createEngine>, 'ctx'> & { ctx: BaseAudioContext }
@@ -270,7 +272,8 @@ function track(s: Session, o: AudioScheduledSourceNode): void {
 
 function pad(m: Engine, s: Session, at: number, duration: number): void {
   const { ctx } = m
-  const chord = PROGRESSION[s.chord++ % PROGRESSION.length]
+  const chord = PROGRESSION[s.chord % PROGRESSION.length]
+  s.chord += 1
   if (!chord) return
   const attack = 5
   const end = at + duration + 7
@@ -331,7 +334,7 @@ function star(m: Engine, s: Session, at: number): void {
   let i = Math.floor(Math.random() * notes.length)
   const n = Math.random() < 0.35 ? 2 + Math.floor(Math.random() * 3) : 1
   let t = at
-  for (let k = 0; k < n; k++) {
+  for (let k = 0; k < n; k += 1) {
     ring(m, s.input, {
       f: mtof(notes[i] ?? 66),
       at: t,
@@ -390,7 +393,7 @@ function schedule(m: Engine, duration: number): Session {
 }
 
 // ─────────────────────────────────────────────────────────── recipes of the effects
-const panOf = (x?: number) => (x !== undefined && innerWidth ? (x / innerWidth) * 1.3 - 0.65 : 0)
+const panOf = (x?: number) => (x !== undefined && window.innerWidth ? (x / window.innerWidth) * 1.3 - 0.65 : 0)
 
 interface PlingOptions {
   force?: number
@@ -459,8 +462,8 @@ export type Voice = 'planet' | 'moon' | 'shape' | 'other'
 export type Sound = ReturnType<typeof createSound>
 
 /** `key`: prefix under which the settings (music, effects, volume) are kept in the browser. */
-export function createSound({ key = 'atlas' } = {}) {
-  const KEY = `${key}.sound.v1`
+export function createSound({ key: prefix = 'atlas' } = {}) {
+  const KEY = `${prefix}.sound.v1`
   const settings = {
     music: true,
     effects: true,
@@ -577,7 +580,8 @@ export function createSound({ key = 'atlas' } = {}) {
     const playing = !!session && engine?.ctx.state === 'running'
     music.classList.toggle('active', settings.music)
     music.classList.toggle('playing', playing)
-    music.title = !settings.music ? ui.musicMuted : playing ? ui.musicPlaying : ui.musicWaiting
+    const state = playing ? ui.musicPlaying : ui.musicWaiting
+    music.title = settings.music ? state : ui.musicMuted
     effects.classList.toggle('active', settings.effects)
     effects.textContent = settings.effects ? '✦' : '✧'
     effects.title = settings.effects ? ui.effectsOn : ui.effectsOff
@@ -677,7 +681,7 @@ export function createSound({ key = 'atlas' } = {}) {
         setTimeout(() => {
           if (lastSound >= t - 150) return
           const r = el.getBoundingClientRect()
-          sound.pling((el.textContent ?? '').trim().slice(0, 40) || el.id, { force: 0.6, x: r.left + r.width / 2 })
+          sound.pling(el.textContent.trim().slice(0, 40) || el.id, { force: 0.6, x: r.left + r.width / 2 })
         }, 0)
       })
     },

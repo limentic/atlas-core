@@ -84,7 +84,8 @@ export function createTours<S extends TourStep>(
   const stage = $('#view-map')
   function makeRoom(): void {
     const below = box.offsetHeight / stage.clientHeight < box.offsetWidth / stage.clientWidth
-    map()?.clearOf(!isTight(stage) ? {} : below ? { bottom: box.offsetHeight + 8 } : { left: box.offsetWidth + 12 })
+    const covered = below ? { bottom: box.offsetHeight + 8 } : { left: box.offsetWidth + 12 }
+    map()?.clearOf(isTight(stage) ? covered : {})
   }
   new ResizeObserver(() => {
     if (current) makeRoom()
@@ -135,11 +136,15 @@ export function createTours<S extends TourStep>(
     const previous = tour.steps[index]?.node ?? null
     index = i
     const last = i === tour.steps.length - 1
+    const dotClass = (j: number) => {
+      if (j === i) return 'active'
+      return j < i ? 'seen' : ''
+    }
     const { subtitle, chips = '', ref, history = false } = detail(step, i, tour)
     const seeCard = COMPACT.matches && ref && !chips.includes(`data-ref="${esc(ref)}"`) ? chip(ref, ui.seeCard) : ''
     box.innerHTML = `
     <div class="tour-head"><span>${tour.icon} ${esc(tour.title)}</span><button class="close" id="tour-close" title="${ui.quitTour}">✕</button></div>
-    <div class="tour-dots">${tour.steps.map((s, j) => `<button data-step="${j}" class="${j === i ? 'active' : j < i ? 'seen' : ''}" title="${esc(s.title)}"></button>`).join('')}</div>
+    <div class="tour-dots">${tour.steps.map((s, j) => `<button data-step="${j}" class="${dotClass(j)}" title="${esc(s.title)}"></button>`).join('')}</div>
     <div class="tour-count">${ui.step(i + 1, tour.steps.length)}${subtitle ? ` · ${esc(subtitle)}` : ''}</div>
     <h3>${esc(step.title)}</h3>
     <p>${enrich(step.text)}</p>

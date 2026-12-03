@@ -246,7 +246,9 @@ export function createAtlas<S extends TourStep>({
     page.add('reader-open')
     if (COMPACT.matches && tours?.current) page.add('reader-full')
   }
-  const closeReader = () => page.remove('reader-open', 'reader-full')
+  function closeReader(): void {
+    page.remove('reader-open', 'reader-full')
+  }
   function read(head: string, html: string): void {
     $('#reader-head').innerHTML = head
     const body = $('#reader-body')
@@ -357,7 +359,7 @@ export function createAtlas<S extends TourStep>({
       ? results
           .map(
             (r, i) =>
-              `<a class="result${i === 0 ? ' selected' : ''}" data-index="${i}"><span class="badge k-${r.badge[1]}">${r.badge[0]}</span><b>${esc(r.text.length > 70 ? r.text.slice(0, 68) + '…' : r.text)}</b><span class="muted">${esc(r.detail)}</span></a>`,
+              `<a class="result${i === 0 ? ' selected' : ''}" data-index="${i}"><span class="badge k-${r.badge[1]}">${r.badge[0]}</span><b>${esc(r.text.length > 70 ? `${r.text.slice(0, 68)}…` : r.text)}</b><span class="muted">${esc(r.detail)}</span></a>`,
           )
           .join('')
       : `<div class="muted small" style="padding:10px">${ui.nothingFound}</div>`

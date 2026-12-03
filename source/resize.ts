@@ -35,7 +35,7 @@ export function makeResizable(key: string): void {
       save(storageKey, widths)
     })
     handle.addEventListener('dblclick', () => {
-      delete widths[side]
+      widths[side] = undefined
       apply()
       save(storageKey, widths)
     })

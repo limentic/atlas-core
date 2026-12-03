@@ -195,15 +195,16 @@ export function createPanel({
     $(`#${block}-head`).setAttribute('aria-expanded', String(!value))
   }
   let narrow = false
+  const toggleBlock = (block: Block) => {
+    const value = !$(`#${block}`).classList.contains('collapsed')
+    foldBlock(block, value)
+    if (block === 'settings' && narrow) return // folded by circumstance: the saved choice does not move
+    folds[block] = value
+    save(FOLDS, folds)
+  }
   for (const block of ['settings', 'legend'] as const) {
     foldBlock(block, !!folds[block])
-    $(`#${block}-head`).addEventListener('click', () => {
-      const value = !$(`#${block}`).classList.contains('collapsed')
-      foldBlock(block, value)
-      if (block === 'settings' && narrow) return // folded by circumstance: the saved choice does not move
-      folds[block] = value
-      save(FOLDS, folds)
-    })
+    $(`#${block}-head`).addEventListener('click', () => toggleBlock(block))
   }
   // Narrow map (open card) or tour under way: the settings fold by themselves, then go back to the chosen state when
   // there is room again.
@@ -215,7 +216,7 @@ export function createPanel({
   }
   new ResizeObserver(foldToFit).observe(container)
   // Very tight map (phone): the settings cover it, they close as soon as there is an effect to see.
-  const closeSettings = () => {
+  function closeSettings(): void {
     if (isTight(container)) foldBlock('settings', true)
   }
   $('.canvas', container).addEventListener('pointerdown', closeSettings)
@@ -224,24 +225,19 @@ export function createPanel({
   function refreshLegend(): void {
     const c = coloring()
     const dot = (color: string) => `<span class="dot" style="--c:${color}"></span>`
-    const top = c
-      ? `<div class="legend-heading">${esc(c.title ?? '')}</div>` +
-        Object.entries(c.values)
-          .map(([k, s]) => `<a data-color="${k}">${dot(s.color)}${esc(s.name)}</a>`)
-          .join('')
-      : `<div class="legend-heading">${ui.zones} <i>${ui.zonesHint}</i></div>` +
-        Object.entries(zones)
-          .map(
-            ([k, z]) =>
-              `<a data-zone="${k}" class="${soloZone === k ? 'solo' : ''}" title="${soloZone === k ? ui.showEverything : ui.isolateZone}">${dot(z.color)}${esc(z.name)}</a>`,
-          )
-          .join('')
+    const heading = c ? esc(c.title ?? '') : `${ui.zones} <i>${ui.zonesHint}</i>`
+    const colors = c
+      ? Object.entries(c.values).map(([k, s]) => `<a data-color="${k}">${dot(s.color)}${esc(s.name)}</a>`)
+      : Object.entries(zones).map(
+          ([k, z]) =>
+            `<a data-zone="${k}" class="${soloZone === k ? 'solo' : ''}" title="${soloZone === k ? ui.showEverything : ui.isolateZone}">${dot(z.color)}${esc(z.name)}</a>`,
+        )
     const lines = Object.entries(linkTypes).map(([k, t]) => {
       const on = !!map.layers[k]
       return `<a data-layer="${k}" class="link-layer${on ? '' : ' off'}" role="switch" aria-checked="${on}" title="${on ? ui.turnLinksOff : ui.turnLinksOn}"><span class="line ${t.line ?? 'solid'}" style="--c:${t.color ?? '#9fb0ff'}"></span>${esc(t.name)}<span class="mini-switch" aria-hidden="true"></span></a>`
     })
     $('#legend-body').innerHTML =
-      `${top}<div class="legend-heading">${ui.links} <i>${ui.linksHint}</i></div>${lines.join('')}`
+      `<div class="legend-heading">${heading}</div>${colors.join('')}<div class="legend-heading">${ui.links} <i>${ui.linksHint}</i></div>${lines.join('')}`
   }
   $('#legend').addEventListener('mouseover', (e) => {
     const { zone, color } = closest(e, '[data-zone],[data-color]')?.dataset ?? {}

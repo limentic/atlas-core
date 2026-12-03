@@ -90,6 +90,7 @@ export function createDiagrams({ list, mermaid = {}, minScale = 0.3 }: DiagramsO
     if (active) void choose(active)
   }
   const drawing = () => document.querySelector<SVGSVGElement>('#diagram-svg svg')
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- null in Firefox without a viewBox
   const naturalWidth = () => drawing()?.viewBox.baseVal?.width ?? 0
   function fittedScale(): number {
     const w = naturalWidth()
@@ -123,8 +124,10 @@ export function createDiagrams({ list, mermaid = {}, minScale = 0.3 }: DiagramsO
       ready = true
     }
     area.innerHTML = `<p class="muted">${ui.rendering}</p>`
+    const svgId = `mmd-${id}-${renders}`
+    renders += 1
     try {
-      const { svg, bindFunctions } = await window.mermaid.render(`mmd-${id}-${renders++}`, d.code)
+      const { svg, bindFunctions } = await window.mermaid.render(svgId, d.code)
       if (active !== id) return
       area.innerHTML = svg
       bindFunctions?.(area)
