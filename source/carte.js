@@ -259,8 +259,17 @@ export function creerCarte({
     milieu.z += d * 0.08 * signe;
     return new THREE.QuadraticBezierCurve3(pa, milieu, pb);
   }
-  for (const l of listeLiens) {
-    if (!place(l.de) || !place(l.vers) || l.de === l.vers) continue;
+  function peupler(l, nombre) {
+    while (l.particules.length > nombre) scene.remove(l.particules.pop().sp);
+    while (l.particules.length < nombre) {
+      const sp = lueur(l.couleur, 0.9);
+      sp.scale.setScalar(l.taille);
+      scene.add(sp);
+      l.particules.push({ sp, t: l.particules.length / nombre, v: 0.08 + Math.random() * 0.05 });
+    }
+  }
+  function poserLien(l) {
+    if (!place(l.de) || !place(l.vers) || l.de === l.vers) return null;
     const t = types[l.type];
     const o = { ...t, ...l };
     const c = courbe(l.de, l.vers);
@@ -272,13 +281,6 @@ export function creerCarte({
     const ligne = new THREE.Line(geo, mat);
     if (t.trait !== 'plein') ligne.computeLineDistances();
     scene.add(ligne);
-    const particules = [];
-    for (let i = 0; i < o.particules; i++) {
-      const sp = lueur(couleur, 0.9);
-      sp.scale.setScalar(o.taille);
-      scene.add(sp);
-      particules.push({ sp, t: i / o.particules, v: 0.08 + Math.random() * 0.05 });
-    }
     let eti = null;
     if (l.label) {
       const div = document.createElement('div');
@@ -291,8 +293,12 @@ export function creerCarte({
       scene.add(obj);
       eti = enregistrer(obj, div, 58);
     }
-    liens.push({ de: l.de, vers: l.vers, type: l.type, repos: o.opacite, fantome: o.fantome, c, mat, particules, eti, opa: 0.15, cible: 0.15, partVisibles: true });
+    const lien = { de: l.de, vers: l.vers, type: l.type, repos: o.opacite, fantome: o.fantome, taille: o.taille, couleur, c, mat, particules: [], eti, opa: 0.15, cible: 0.15, partVisibles: true };
+    peupler(lien, o.particules);
+    liens.push(lien);
+    return lien;
   }
+  listeLiens.forEach(poserLien);
 
   // ── Anneaux : des éléments périphériques, loin autour de la scène, masqués tant qu'on ne les demande pas.
   const cercles = new Map();
@@ -634,8 +640,9 @@ export function creerCarte({
   const qTmp = new THREE.Quaternion();
   const qSpin = new THREE.Quaternion();
   let image = 0;
+  let prochaine = 0;
   function boucle() {
-    requestAnimationFrame(boucle);
+    prochaine = requestAnimationFrame(boucle);
     horloge.update();
     if (!actif() || document.hidden) return;
     const dt = Math.min(0.05, horloge.getDelta());
@@ -738,12 +745,13 @@ export function creerCarte({
     if (auRepos && !anim) camera.position.sub(controles.target).setLength(recul).add(controles.target);
   }
   let minuteurCadre = null;
-  new ResizeObserver(() => {
+  const taille = new ResizeObserver(() => {
     redimensionner();
     // Un panneau s'ouvre, la toile rétrécit : on recadre le voisinage du nœud choisi.
     clearTimeout(minuteurCadre);
     minuteurCadre = setTimeout(() => { if (focus && !occupe()) cadrer([...voisinsDe(focus)], { versId: focus }); }, 120);
-  }).observe(conteneur);
+  });
+  taille.observe(conteneur);
   redimensionner();
   appliquer();
   boucle();
@@ -784,6 +792,37 @@ export function creerCarte({
       calques[type] = !calques[type];
       appliquer();
       return calques[type];
+    },
+    /**
+     * Met à jour les liens en direct : mêmes champs que l'option `liens`, plus `couleur`. Un lien absent est créé ;
+     * un lien qui n'est pas cité garde son état.
+     */
+    animer(maj) {
+      for (const m of maj) {
+        const l = liens.find((x) => x.de === m.de && x.vers === m.vers && x.type === m.type) || poserLien(m);
+        if (!l) continue;
+        if (m.opacite !== undefined) l.repos = m.opacite;
+        if (m.couleur) {
+          l.couleur.set(m.couleur);
+          l.mat.color.copy(l.couleur);
+          for (const p of l.particules) p.sp.material.color.copy(l.couleur);
+        }
+        if (m.particules !== undefined) peupler(l, m.particules);
+        if (l.eti && m.label) l.eti.el.textContent = m.label;
+      }
+      appliquer();
+    },
+    /** Arrête la carte et rend la place et le contexte WebGL. */
+    detruire() {
+      cancelAnimationFrame(prochaine);
+      clearTimeout(minuteurCadre);
+      taille.disconnect();
+      controles.dispose();
+      rendu.dispose();
+      rendu.forceContextLoss();
+      toile.remove();
+      etiquettes.domElement.remove();
+      infobulle.remove();
     },
     /** Éteint les nœuds que `fn(id)` refuse ; null pour tout rallumer. */
     filtrer(fn) { garder = fn; appliquer(); },

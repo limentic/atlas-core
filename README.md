@@ -50,7 +50,7 @@ compris d'office ; les autres types sont ceux de `refs`.
 | Fichier | Rôle |
 | --- | --- |
 | `source/index.js` | `creerAtlas` : barre, explorateur, onglets, lecteur, recherche, clavier |
-| `source/carte.js` | `creerCarte` : la carte 3D, utilisable seule |
+| `source/carte.js` | `creerCarte` : la carte 3D, utilisable seule ; `animer` met ses liens à jour en direct (une supervision, par exemple), `detruire` la retire de la page |
 | `source/panneau.js` | Vues, interrupteurs et légende de la carte |
 | `source/parcours.js` | Parcours guidés |
 | `source/schemas.js` | Onglet de schémas, si la page charge Mermaid |
