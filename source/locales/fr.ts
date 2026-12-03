@@ -1,7 +1,7 @@
 /*! This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 // The interface in French.
 
-import type { Strings } from './en';
+import type { Strings } from './en'
 
 const fr: Strings = {
   map: 'Carte 3D',
@@ -77,6 +77,6 @@ const fr: Strings = {
   copyFailed: 'Copie impossible dans ce contexte',
   addNote: '+ note',
   editNote: 'note ✎',
-};
+}
 
-export default fr;
+export default fr

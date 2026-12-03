@@ -81,7 +81,7 @@ const en = {
   copyFailed: 'Copying is not possible here',
   addNote: '+ note',
   editNote: 'note ✎',
-};
+}
 
-export type Strings = typeof en;
-export default en;
+export type Strings = typeof en
+export default en

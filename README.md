@@ -17,16 +17,16 @@ The example, [example/app.ts](example/app.ts), is a complete atlas of the solar 
 ## Use it
 
 ```ts
-import { createAtlas, esc, type Atlas } from 'atlas-core';
-import 'atlas-core/atlas.css';
+import { createAtlas, esc, type Atlas } from 'atlas-core'
+import 'atlas-core/atlas.css'
 
 const atlas: Atlas = createAtlas({
-  key: 'my-atlas',               // prefix of the settings kept in the browser
+  key: 'my-atlas', // prefix of the settings kept in the browser
   title: 'My atlas',
   refs: {
     svc: {
       open: (id) => atlas.read(esc(id), `<h2 class="reader-title">${esc(id)}</h2>`),
-      node: (id) => id,          // the node of the map that goes with the card
+      node: (id) => id, // the node of the map that goes with the card
     },
   },
   tree: [{ key: 'a', title: 'Services', icon: '◉', rows: [{ ref: 'svc:api', icon: '◉', name: 'API' }] }],
@@ -34,13 +34,21 @@ const atlas: Atlas = createAtlas({
     zones: { core: { name: 'Core', color: '#7aa2ff' } },
     nodes: {
       api: { name: 'API', role: 'takes the calls', zone: 'core', ref: 'svc:api', radius: 4, position: [-20, 0, 0] },
-      db: { name: 'Database', role: 'keeps the data', zone: 'core', ref: 'svc:db', shape: 'cylinder', radius: 3, position: [20, 0, 0] },
+      db: {
+        name: 'Database',
+        role: 'keeps the data',
+        zone: 'core',
+        ref: 'svc:db',
+        shape: 'cylinder',
+        radius: 3,
+        position: [20, 0, 0],
+      },
     },
     linkTypes: { call: { name: 'calls' } },
     links: [{ from: 'api', to: 'db', type: 'call', label: 'SQL' }],
   },
-});
-atlas.start();
+})
+atlas.start()
 ```
 
 Every link of the page is a `type:id` reference carried by `data-ref`. `tour:`, `diagram:` and `tab:` are built in; the
@@ -54,13 +62,13 @@ strict mode.
 The interface speaks English and French. An atlas says which languages it speaks, and translates its own data:
 
 ```ts
-import { setupLocale, translate, type Translation } from 'atlas-core';
+import { setupLocale, translate, type Translation } from 'atlas-core'
 
-const data = { title: 'My atlas', planets: ['Earth', 'Mars'] };
-const fr: Translation<typeof data> = { title: 'Mon atlas', planets: ['Terre'] };   // only what changes
+const data = { title: 'My atlas', planets: ['Earth', 'Mars'] }
+const fr: Translation<typeof data> = { title: 'Mon atlas', planets: ['Terre'] } // only what changes
 
-const locale = setupLocale('my-atlas', ['en', 'fr']);      // the last choice, else the first one
-const texts = translate(data, locale === 'fr' ? fr : null);
+const locale = setupLocale('my-atlas', ['en', 'fr']) // the last choice, else the first one
+const texts = translate(data, locale === 'fr' ? fr : null)
 ```
 
 With several languages, a menu appears at the top of the explorer. To add one to the interface, copy
@@ -68,18 +76,18 @@ With several languages, a menu appears at the top of the explorer. To add one to
 
 ## Files
 
-| File | Role |
-| --- | --- |
-| `source/index.ts` | `createAtlas`: bar, explorer, tabs, reader, search, keyboard |
-| `source/map.ts` | `createMap`: the 3D map, usable on its own; `animate` updates its links live (for monitoring, say), `destroy` removes it from the page |
-| `source/panel.ts` | Views, switches and legend of the map |
-| `source/tours.ts` | Guided tours |
-| `source/resize.ts` | Side panels resized by dragging their edge |
-| `source/diagrams.ts` | Tab of diagrams, if the page loads Mermaid |
-| `source/pages.ts` | `glossaryPage` and `checklistPage` (boxes and notes kept in the browser) |
-| `source/sound.ts` | `createSound`: music and effects in Web Audio, usable on its own |
-| `source/i18n.ts`, `source/locales/` | Languages |
-| `styles/atlas.css` | The look |
+| File                                | Role                                                                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `source/index.ts`                   | `createAtlas`: bar, explorer, tabs, reader, search, keyboard                                                                           |
+| `source/map.ts`                     | `createMap`: the 3D map, usable on its own; `animate` updates its links live (for monitoring, say), `destroy` removes it from the page |
+| `source/panel.ts`                   | Views, switches and legend of the map                                                                                                  |
+| `source/tours.ts`                   | Guided tours                                                                                                                           |
+| `source/resize.ts`                  | Side panels resized by dragging their edge                                                                                             |
+| `source/diagrams.ts`                | Tab of diagrams, if the page loads Mermaid                                                                                             |
+| `source/pages.ts`                   | `glossaryPage` and `checklistPage` (boxes and notes kept in the browser)                                                               |
+| `source/sound.ts`                   | `createSound`: music and effects in Web Audio, usable on its own                                                                       |
+| `source/i18n.ts`, `source/locales/` | Languages                                                                                                                              |
+| `styles/atlas.css`                  | The look                                                                                                                               |
 
 The options of each function are described by its types.
 
