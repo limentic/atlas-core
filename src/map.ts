@@ -677,7 +677,10 @@ export function createMap({
   let flight: { t: number; p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3 } | null = null
   let atRest = true // nobody has moved the view yet: it follows the size of the screen
   let distance = START_DISTANCE
-  let covered = { bottom: 0, left: 0 } // pixels of the map hidden by a panel
+  let room = { bottom: 0, left: 0 } // pixels of the map that a panel takes
+  let panel: HTMLElement | undefined // given: the scene makes room for it only if it hides a node of the step
+  let covered = room // the room the scene makes
+  const offset = { ...room } // glides towards `covered`
   let onRotate: (rotating: boolean) => void = () => {}
   const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
   function rotate(value: boolean): void {
@@ -1154,6 +1157,13 @@ export function createMap({
       controls.target.lerpVectors(flight.t0, flight.t1, e)
       if (flight.t >= 1) flight = null
     }
+    for (const side of ['bottom', 'left'] as const) {
+      const gap = covered[side] - offset[side]
+      if (gap) {
+        offset[side] = Math.abs(gap) < 0.5 ? covered[side] : offset[side] + gap * k
+        offsetView({ width: container.clientWidth, height: container.clientHeight })
+      }
+    }
     stars.rotation.y += dt * 0.004
     for (const c of circles.values()) c.group.rotation.y += dt * 0.01
     controls.update()
@@ -1166,16 +1176,19 @@ export function createMap({
     if (frames % 6 === 0 || staleLabels) refreshLabels()
   }
 
+  function offsetView({ width, height }: { width: number; height: number }): void {
+    if (offset.bottom || offset.left)
+      camera.setViewOffset(width, height, -offset.left / 2, offset.bottom / 2, width, height)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+  }
   function resize(): void {
     const r = container.getBoundingClientRect()
     if (!r.width || !r.height) return
     renderer.setSize(r.width, r.height, false)
     labelRenderer.setSize(r.width, r.height)
     camera.aspect = r.width / r.height
-    if (covered.bottom || covered.left)
-      camera.setViewOffset(r.width, r.height, -covered.left / 2, covered.bottom / 2, r.width, r.height)
-    else camera.clearViewOffset()
-    camera.updateProjectionMatrix()
+    offsetView(r)
     // A screen taller than wide sees less on the sides: we step back accordingly, twice as far at most.
     distance = START_DISTANCE * Math.min(2, Math.max(1, (1.25 * STRETCH.x) / camera.aspect, 0.9 * STRETCH.y))
     controls.maxDistance = maxDistance * (distance / START_DISTANCE)
@@ -1183,8 +1196,31 @@ export function createMap({
     renderer.render(scene, camera) // a resized canvas is blank until it is drawn again
   }
   let stepNodes: readonly string[] = []
-  const frameStep = () => {
-    if (focus) frame(stepNodes, { towards: focus, min: 52 })
+  // Would the panel hide a node of the step, once the camera has arrived? The picked node comes with its moons.
+  function hidesStep({ offsetLeft, offsetTop, offsetWidth }: HTMLElement): boolean {
+    if (!flight) return false
+    const arrived = camera.clone()
+    arrived.clearViewOffset()
+    arrived.position.copy(flight.p1)
+    arrived.lookAt(flight.t1)
+    arrived.updateMatrixWorld()
+    return stepNodes.some((id) => {
+      const at = nodes.get(id)?.home.clone().project(arrived)
+      if (!at) return false
+      const x = ((at.x + 1) / 2) * container.clientWidth
+      const y = ((1 - at.y) / 2) * container.clientHeight
+      const around = id === focus ? 90 : 30
+      return x + around > offsetLeft && x - around < offsetLeft + offsetWidth && y + around > offsetTop
+    })
+  }
+  function frameStep(): void {
+    if (!focus) return
+    const options = { towards: focus, min: 52 }
+    covered = panel ? { bottom: 0, left: 0 } : room
+    frame(stepNodes, options)
+    if (!panel || !hidesStep(panel)) return
+    covered = room
+    frame(stepNodes, options)
   }
   let frameTimer = 0
   const observer = new ResizeObserver(() => {
@@ -1335,10 +1371,14 @@ export function createMap({
       }
       pulse(n)
     },
-    /** A panel hides the bottom or the left of the map: the scene recenters in what stays visible. */
-    clearOf({ bottom = 0, left = 0 } = {}): void {
-      covered = { bottom, left }
-      resize()
+    /**
+     * A panel takes the bottom or the left of the map: the scene recenters in what stays visible. With `onlyIfHidden`,
+     * the panel, it does so only for the steps of a tour where the panel would hide a node.
+     */
+    clearOf({ bottom = 0, left = 0 } = {}, onlyIfHidden?: HTMLElement): void {
+      room = { bottom, left }
+      panel = onlyIfHidden
+      if (!panel) covered = room
     },
     saveView: currentView,
     restoreView(view: ReturnType<typeof currentView>): void {

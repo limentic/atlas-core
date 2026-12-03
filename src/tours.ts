@@ -85,7 +85,9 @@ export function createTours<S extends TourStep>(
   function makeRoom(): void {
     const below = box.offsetHeight / stage.clientHeight < box.offsetWidth / stage.clientWidth
     const covered = below ? { bottom: box.offsetHeight + 8 } : { left: box.offsetWidth + 12 }
-    map()?.clearOf(isTight(stage) ? covered : {})
+    // On a phone the panel takes most of the map: the scene always leaves it its place.
+    if (isTight(stage)) map()?.clearOf(covered, COMPACT.matches ? undefined : box)
+    else map()?.clearOf()
   }
   new ResizeObserver(() => {
     if (current) makeRoom()
