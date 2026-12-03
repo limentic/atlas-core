@@ -1,0 +1,23 @@
+{
+  "name": "atlas-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moteur d'atlas 3D interactifs : planètes, lunes, liens animés, parcours guidés, fiches et son génératif",
+  "license": "MPL-2.0",
+  "author": "Limentic <limentic@hotmail.com> (https://github.com/limentic)",
+  "type": "module",
+  "exports": {
+    ".": "./source/index.js",
+    "./atlas.css": "./styles/atlas.css"
+  },
+  "files": ["source", "styles", "LICENSE", "NOTICE"],
+  "scripts": {
+    "exemple": "esbuild exemple/app.js --bundle --format=iife --minify --target=es2022 --outfile=exemple/exemple.bundle.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
