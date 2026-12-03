@@ -72,22 +72,22 @@ const texts = translate(data, locale === 'fr' ? fr : null)
 ```
 
 With several languages, a menu appears at the top of the explorer. To add one to the interface, copy
-[source/locales/en.ts](source/locales/en.ts) and list it in [source/i18n.ts](source/i18n.ts).
+[src/locales/en.ts](src/locales/en.ts) and list it in [src/i18n.ts](src/i18n.ts).
 
 ## Files
 
-| File                                | Role                                                                                                                                   |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `source/index.ts`                   | `createAtlas`: bar, explorer, tabs, reader, search, keyboard                                                                           |
-| `source/map.ts`                     | `createMap`: the 3D map, usable on its own; `animate` updates its links live (for monitoring, say), `destroy` removes it from the page |
-| `source/panel.ts`                   | Views, switches and legend of the map                                                                                                  |
-| `source/tours.ts`                   | Guided tours                                                                                                                           |
-| `source/resize.ts`                  | Side panels resized by dragging their edge                                                                                             |
-| `source/diagrams.ts`                | Tab of diagrams, if the page loads Mermaid                                                                                             |
-| `source/pages.ts`                   | `glossaryPage` and `checklistPage` (boxes and notes kept in the browser)                                                               |
-| `source/sound.ts`                   | `createSound`: music and effects in Web Audio, usable on its own                                                                       |
-| `source/i18n.ts`, `source/locales/` | Languages                                                                                                                              |
-| `styles/atlas.css`                  | The look                                                                                                                               |
+| File                          | Role                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                | `createAtlas`: bar, explorer, tabs, reader, search, keyboard                                                                           |
+| `src/map.ts`                  | `createMap`: the 3D map, usable on its own; `animate` updates its links live (for monitoring, say), `destroy` removes it from the page |
+| `src/panel.ts`                | Views, switches and legend of the map                                                                                                  |
+| `src/tours.ts`                | Guided tours                                                                                                                           |
+| `src/resize.ts`               | Side panels resized by dragging their edge                                                                                             |
+| `src/diagrams.ts`             | Tab of diagrams, if the page loads Mermaid                                                                                             |
+| `src/pages.ts`                | `glossaryPage` and `checklistPage` (boxes and notes kept in the browser)                                                               |
+| `src/sound.ts`                | `createSound`: music and effects in Web Audio, usable on its own                                                                       |
+| `src/i18n.ts`, `src/locales/` | Languages                                                                                                                              |
+| `styles/atlas.css`            | The look                                                                                                                               |
 
 The options of each function are described by its types.
 

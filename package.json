@@ -7,14 +7,14 @@
   "author": "Limentic <limentic@hotmail.com> (https://github.com/limentic)",
   "type": "module",
   "exports": {
-    ".": "./source/index.ts",
+    ".": "./src/index.ts",
     "./atlas.css": {
       "types": "./styles/atlas.d.ts",
       "default": "./styles/atlas.css"
     }
   },
   "files": [
-    "source",
+    "src",
     "styles",
     "LICENSE",
     "NOTICE"
