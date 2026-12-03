@@ -6,6 +6,13 @@ export const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const sansAccent = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Un téléphone, ou une fenêtre aussi étroite. La même limite que dans atlas.css.
+export const PETIT = matchMedia('(max-width: 720px)');
+// La même chose, ou un téléphone couché : pas la place d'une fiche à côté d'un parcours.
+export const COMPACT = matchMedia('(max-width: 720px), (max-width: 1000px) and (max-height: 500px)');
+// Une carte serrée, quelle qu'en soit la cause : petit écran ou fiche ouverte à côté.
+export const serree = (carte) => carte.clientWidth <= 700 || carte.clientHeight <= 460;
+
 // Un lien vers une référence de l'atlas (« type:identifiant »), ouvert par le clic.
 export function puce(ref, html, couleur) {
   const style = couleur ? ` style="--c:${couleur}"` : '';

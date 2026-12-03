@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { FORMES, textureHalo, texturePlanete } from './textures.js';
-import { esc } from './outils.js';
+import { esc, serree } from './outils.js';
 
 // Importance d'un nœud : opacité au repos, priorité et opacité de son nom, distance (en part de la distance de la vue
 // initiale) au-delà de laquelle le nom s'efface, et jusqu'où. Rien ne disparaît, tout passe du vif au pâle.
@@ -84,7 +84,7 @@ export function creerCarte({
   controles.dampingFactor = 0.06;
   controles.autoRotate = true;
   controles.autoRotateSpeed = D.rotation;
-  [controles.minDistance, controles.maxDistance] = D.distance;
+  controles.minDistance = D.distance[0];
 
   // ── Ciel
   scene.add(new THREE.AmbientLight(0xc4ceff, D.lumiere));
@@ -119,7 +119,9 @@ export function creerCarte({
   const noeuds = new Map();
   const cliquables = [];
   const place = (id) => fiches[id]?.position;
-  const vec = (id) => new THREE.Vector3(...place(id)).multiplyScalar(D.echelle);
+  // Écran debout à l'ouverture : la scène, pensée en largeur, se resserre et s'étire en hauteur.
+  const ETIRE = conteneur.clientWidth / Math.max(1, conteneur.clientHeight) < 0.8 ? new THREE.Vector3(0.62, 1.4, 0.7) : new THREE.Vector3(1, 1, 1);
+  const vec = (id) => new THREE.Vector3(...place(id)).multiplyScalar(D.echelle).multiply(ETIRE);
 
   // ── Étiquettes : chacune a sa priorité, la passe anti-chevauchement atténue la moins prioritaire.
   const toutesEtiquettes = [];
@@ -220,7 +222,7 @@ export function creerCarte({
     }
     scene.add(groupe);
     noeuds.set(id, {
-      id, rang: rangDe(id), y0: place(id)[1] * D.echelle, groupe, corps, mat, halo, voile, coque, eti, lunes, orbite, q0, spin: 0,
+      id, rang: rangDe(id), y0: groupe.position.y, groupe, corps, mat, halo, voile, coque, eti, lunes, orbite, q0, spin: 0,
       echelle: 1, rayon, rOrbite: rOrbites.at(-1), vitesse: 0.05 + Math.random() * 0.06, couleur, forme: !!f.forme,
       opa: rangDe(id).poids, cible: rangDe(id).poids, vopa: 0.05 * D.voile, vcible: 0.05 * D.voile,
     });
@@ -362,6 +364,9 @@ export function creerCarte({
 
   // ── Caméra : vols doux, cadrage d'un ensemble de nœuds
   let anim = null;
+  let auRepos = true; // personne n'a encore déplacé la vue : elle suit la taille de l'écran
+  let recul = RECUL;
+  let couvert = { bas: 0, gauche: 0 }; // pixels de la carte cachés par un panneau
   let surRotation = () => {};
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   function tourner(valeur) {
@@ -371,7 +376,12 @@ export function creerCarte({
   }
   function volerVers(p1, c1) {
     anim = { t: 0, p0: camera.position.clone(), c0: controles.target.clone(), c1: c1.clone(), p1: p1.clone() };
+    auRepos = false;
     tourner(false);
+  }
+  function volerAuDepart() {
+    volerVers(VUE_INITIALE.pos.clone().sub(VUE_INITIALE.cible).setLength(recul).add(VUE_INITIALE.cible), VUE_INITIALE.cible);
+    auRepos = true;
   }
   // Recule dans l'axe actuel, sans jamais finir à la verticale de la cible.
   function reculer(cible, distance) {
@@ -384,8 +394,10 @@ export function creerCarte({
     if (!pts.length) return;
     const sphere = new THREE.Sphere().setFromPoints(pts);
     const r = Math.max(sphere.radius, 10) + 9;
-    const vfov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const hfov = Math.atan(Math.tan(vfov) * camera.aspect);
+    // Demi-angles de ce qui reste visible à côté du panneau.
+    const demi = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const vfov = Math.atan(demi * (1 - couvert.bas / conteneur.clientHeight));
+    const hfov = Math.atan(demi * camera.aspect * (1 - couvert.gauche / conteneur.clientWidth));
     const dist = Math.max(min, (r / Math.sin(Math.min(vfov, hfov))) * marge);
     reculer(versId ? sphere.center.clone().lerp(noeuds.get(versId).groupe.position, 0.3) : sphere.center.clone(), dist);
   }
@@ -478,8 +490,8 @@ export function creerCarte({
     etiquettesPerimees = false;
     for (const [, n] of noeuds) {
       const d = camera.position.distanceTo(n.groupe.position);
-      const seuil = n.rang.seuil * RECUL;
-      const proche = n.eti.toujours || tousLesNoms || d < seuil ? 1 : Math.max(n.rang.plancher, 1 - (d - seuil) / (RECUL * 0.272));
+      const seuil = n.rang.seuil * recul;
+      const proche = n.eti.toujours || tousLesNoms || d < seuil ? 1 : Math.max(n.rang.plancher, 1 - (d - seuil) / (recul * 0.272));
       n.eti.cible = n.eti.base * proche;
       for (const lune of n.lunes) { lune.eti.cible = lune.eti.base; lune.eti.obj.visible = lune.eti.base > 0; }
     }
@@ -496,8 +508,9 @@ export function creerCarte({
     const poses = [];
     const chevauche = (r) => poses.some((p) => r.left < p.right - 2 && r.right > p.left + 2 && r.top < p.bottom - 1 && r.bottom > p.top + 1);
     const finale = new Map();
+    const couvertes = serree(conteneur) ? 0 : 0.1; // sur une petite carte, même pâles, elles brouillent tout
     for (const [e, r] of avecRect) {
-      if (chevauche(r)) finale.set(e, Math.min(e.cible, 0.1));
+      if (chevauche(r)) finale.set(e, Math.min(e.cible, couvertes));
       else { finale.set(e, e.cible); poses.push(r); }
     }
     for (const e of toutesEtiquettes) {
@@ -557,11 +570,28 @@ export function creerCarte({
     souris.x = ((e.clientX - r.left) / r.width) * 2 - 1;
     souris.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     rayonLaser.setFromCamera(souris, camera);
-    return rayonLaser.intersectObjects(cliquables, false)
-      .map((t) => t.object)
-      .find((o) => o.material.opacity > 0.15 && (o.userData.type !== 'anneau' || cercles.get(o.userData.anneau).groupe.visible)) || null;
+    const visible = (o) => o.material.opacity > 0.15 && (o.userData.type !== 'anneau' || cercles.get(o.userData.anneau).groupe.visible);
+    const vise = rayonLaser.intersectObjects(cliquables, false).map((t) => t.object).find(visible);
+    if (vise || e.pointerType !== 'touch') return vise || null;
+    // Au doigt, l'objet le plus proche à moins de 28 px ; une lune seulement si sa planète est choisie.
+    let proche = null;
+    let ecart = 28;
+    for (const o of cliquables) {
+      if (!visible(o) || (o.userData.type === 'lune' && o.userData.id !== focus)) continue;
+      const p = o.getWorldPosition(vTmp).project(camera);
+      const d = Math.hypot(((p.x - souris.x) / 2) * r.width, ((p.y - souris.y) / 2) * r.height);
+      if (p.z < 1 && d < ecart) { proche = o; ecart = d; }
+    }
+    return proche;
   }
+  // Au doigt, les noms laissent passer les gestes jusqu'à la carte ; un appui bref sur l'un d'eux vaut un clic.
+  const nomSous = (e) => toutesEtiquettes.find(({ el, final }) => {
+    if (final < 0.3 || el.classList.contains('zone') || el.classList.contains('etiquette-lien')) return false;
+    const r = el.getBoundingClientRect();
+    return e.clientX > r.left - 4 && e.clientX < r.right + 4 && e.clientY > r.top - 4 && e.clientY < r.bottom + 4;
+  });
   toile.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     const o = pointeur(e);
     if (o !== survole) {
       if (survole) survole.scale.setScalar(1);
@@ -572,15 +602,18 @@ export function creerCarte({
     toile.style.cursor = o ? 'pointer' : 'grab';
     if (!o) { infobulle.classList.remove('vu'); return; }
     infobulle.innerHTML = bulle(o.userData);
-    const r = conteneur.getBoundingClientRect();
-    infobulle.style.left = `${e.clientX - r.left + 16}px`;
-    infobulle.style.top = `${e.clientY - r.top + 14}px`;
     infobulle.classList.add('vu');
+    const r = conteneur.getBoundingClientRect();
+    infobulle.style.left = `${Math.min(e.clientX - r.left + 16, r.width - infobulle.offsetWidth - 8)}px`;
+    infobulle.style.top = `${e.clientY - r.top + 14}px`;
   });
   toile.addEventListener('pointerleave', () => { infobulle.classList.remove('vu'); survoler(null); });
   toile.addEventListener('pointerdown', (e) => { depart = [e.clientX, e.clientY]; });
   toile.addEventListener('pointerup', (e) => {
-    if (!depart || Math.hypot(e.clientX - depart[0], e.clientY - depart[1]) > 5) return;
+    const doigt = e.pointerType === 'touch';
+    if (!depart || Math.hypot(e.clientX - depart[0], e.clientY - depart[1]) > (doigt ? 10 : 5)) return;
+    const nom = doigt && nomSous(e);
+    if (nom) { nom.el.click(); return; }
     const o = pointeur(e);
     if (!o) { if (!occupe() && focus) focaliser(null, false, { retour: true }); return; }
     const { type, id, ref } = o.userData;
@@ -593,7 +626,7 @@ export function creerCarte({
       ouvrir(ref);
     }
   });
-  controles.addEventListener('start', () => { anim = null; tourner(false); });
+  controles.addEventListener('start', () => { anim = null; auRepos = false; tourner(false); });
 
   // ── Boucle d'animation : les opacités glissent vers leur cible au lieu de sauter.
   const horloge = new THREE.Timer();
@@ -696,7 +729,13 @@ export function creerCarte({
     rendu.setSize(r.width, r.height, false);
     etiquettes.setSize(r.width, r.height);
     camera.aspect = r.width / r.height;
+    if (couvert.bas || couvert.gauche) camera.setViewOffset(r.width, r.height, -couvert.gauche / 2, couvert.bas / 2, r.width, r.height);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // Un écran plus haut que large voit moins loin sur les côtés : on recule d'autant, deux fois au plus.
+    recul = RECUL * Math.min(2, Math.max(1, (1.25 * ETIRE.x) / camera.aspect, 0.9 * ETIRE.y));
+    controles.maxDistance = D.distance[1] * (recul / RECUL);
+    if (auRepos && !anim) camera.position.sub(controles.target).setLength(recul).add(controles.target);
   }
   let minuteurCadre = null;
   new ResizeObserver(() => {
@@ -732,13 +771,13 @@ export function creerCarte({
       appliquer();
       if (!cadrage) return;
       if (ensemble) cadrer([...ensemble], { marge });
-      else volerVers(VUE_INITIALE.pos, VUE_INITIALE.cible);
+      else volerAuDepart();
     },
     recentrer() {
       focaliser(null);
       vueAvantFocus = null;
       if (ensemble) cadrer([...ensemble]);
-      else volerVers(VUE_INITIALE.pos, VUE_INITIALE.cible);
+      else volerAuDepart();
     },
     /** Allume un calque de liens, ou le laisse en fil pâle. */
     basculerCalque(type) {
@@ -767,7 +806,7 @@ export function creerCarte({
     afficherAnneau(id, valeur) {
       const c = cercles.get(id);
       c.groupe.visible = valeur;
-      if (valeur) { son.envol(); reculer(c.centre, c.rayon * 2.2); }
+      if (valeur) { son.envol(); reculer(c.centre, c.rayon * 2.2 * (recul / RECUL)); }
     },
     /** Une impulsion sur le nœud (et sur sa lune `ref`), sans bouger la caméra. */
     signaler(id, ref) {
@@ -779,6 +818,11 @@ export function creerCarte({
         setTimeout(() => lune.mesh.scale.setScalar(1), 900);
       }
       impulsion(id, zoneDe(id).couleur);
+    },
+    /** Un panneau cache le bas ou la gauche de la carte : la scène se recentre dans ce qui reste visible. */
+    degager({ bas = 0, gauche = 0 } = {}) {
+      couvert = { bas, gauche };
+      redimensionner();
     },
     sauverVue: () => ({ pos: camera.position.clone(), cible: controles.target.clone() }),
     restaurerVue(v) { if (v) volerVers(v.pos, v.cible); },

@@ -5,6 +5,8 @@
   --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
   --lecteur: 0px;
+  --barre: 52px;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -18,13 +20,14 @@ button { font: inherit; color: inherit; }
 .petit { font-size: 12px; }
 [hidden] { display: none !important; }
 /* ── barre du haut */
-header.barre { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--bord);
+header.barre { height: var(--barre); display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--bord);
   background: linear-gradient(90deg, #0a0e1c, #0d1226 60%, #0a0e1c); position: relative; z-index: 20; }
 .logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .logo svg { width: 26px; height: 26px; }
 .logo b { font-size: 15px; letter-spacing: .3px; }
 .logo #version { font: 11px var(--mono); color: var(--discret); }
-nav.onglets { display: flex; gap: 2px; margin-left: 8px; }
+nav.onglets { display: flex; gap: 2px; margin-left: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; position: relative; }
+#ouvrir-explorateur, #agrandir-lecteur, #rideau { display: none; }
 .onglet { background: none; border: 0; padding: 7px 11px; border-radius: 8px; color: var(--discret); cursor: pointer; white-space: nowrap; }
 .onglet:hover { color: var(--texte); background: #ffffff08; }
 .onglet.actif { color: var(--texte); background: #7aa2ff1f; box-shadow: inset 0 0 0 1px #7aa2ff40; }
@@ -47,23 +50,23 @@ nav.onglets { display: flex; gap: 2px; margin-left: 8px; }
 @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
 @media (prefers-reduced-motion: reduce) { #bascule-musique.joue .eq i { animation: none; height: 8px; } }
 #volume { width: 64px; accent-color: var(--accent); cursor: pointer; margin: 0 4px 0 2px; }
-.recherche { position: relative; }
-.recherche input { display: block; width: 320px; height: 32px; border-radius: 9px; border: 1px solid var(--bord2); background: #0a0f20; color: var(--texte);
-  padding: 0 12px 0 32px; outline: none; font: 13px var(--sans); }
+.recherche { position: relative; z-index: 2; flex: 0 1000 320px; min-width: 34px; height: 32px; container: recherche / inline-size; }
+.recherche input { display: block; width: 100%; height: 32px; text-overflow: ellipsis; border-radius: 9px; border: 1px solid var(--bord2); background: #0a0f20; color: var(--texte);
+  padding: 0 32px 0 32px; outline: none; font: 13px var(--sans); }
 .recherche input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #7aa2ff22; }
 .recherche::before { content: ""; position: absolute; left: 11px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); pointer-events: none; background: var(--discret);
   --loupe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.6 15.6 20.5 20.5'/%3E%3C/svg%3E");
   -webkit-mask: var(--loupe) center / contain no-repeat; mask: var(--loupe) center / contain no-repeat; }
 .recherche:focus-within::before { background: var(--accent); }
 .recherche kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); line-height: 16px; font: 11px var(--mono); color: var(--discret); border: 1px solid var(--bord2); border-radius: 4px; padding: 0 5px; }
-#resultats { position: absolute; right: 0; top: 38px; width: 520px; max-height: 60vh; overflow: auto; background: #0c1122f5; border: 1px solid var(--bord2);
+#resultats { position: absolute; right: 0; top: 38px; width: min(520px, calc(100vw - 20px)); max-height: 60vh; overflow: auto; background: #0c1122f5; border: 1px solid var(--bord2);
   border-radius: 12px; padding: 6px; display: none; box-shadow: 0 20px 60px #0009; backdrop-filter: blur(8px); }
 #resultats.vu { display: block; }
 .res { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 7px; color: var(--texte); }
 .res:hover, .res.choisi { background: #7aa2ff1c; text-decoration: none; }
 .res .discret { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ── mise en page */
-main { position: absolute; top: 52px; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 300px 1fr var(--lecteur); transition: grid-template-columns .25s ease; }
+main { overflow: hidden; position: absolute; top: var(--barre); bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 300px 1fr var(--lecteur); transition: grid-template-columns .25s ease; }
 aside.explorateur { border-right: 1px solid var(--bord); background: var(--panneau); display: flex; flex-direction: column; min-height: 0; }
 .ex-tete { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; border-bottom: 1px solid var(--bord); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--discret); }
 .ex-tete .espace { flex: 1; }
@@ -90,7 +93,7 @@ aside.explorateur { border-right: 1px solid var(--bord); background: var(--panne
 /* ── centre */
 section.centre { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .vue { position: absolute; inset: 0; overflow: auto; }
-#vue-carte { overflow: hidden; background:
+#vue-carte { overflow: hidden; container: carte / size; background:
   radial-gradient(1200px 700px at 30% 20%, #19154a55, transparent 60%),
   radial-gradient(900px 600px at 80% 80%, #00426b44, transparent 60%), var(--fond); }
 .toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -115,7 +118,7 @@ section.centre { position: relative; min-width: 0; min-height: 0; overflow: hidd
 #legende a { color: #b7c0e4; display: flex; gap: 8px; align-items: center; cursor: default; text-decoration: none; padding: 1px 7px; border-radius: 6px; line-height: 1.35; }
 #legende a:hover { color: #fff; background: #ffffff0a; text-decoration: none; }
 #aide-carte { bottom: 12px; left: 12px; font-size: 11.5px; color: #6f79a3; max-width: 430px; }
-#panneau-parcours { left: 12px; bottom: 12px; width: 410px; background: #0b1022f0; border: 1px solid var(--bord2); border-radius: 14px; padding: 12px 14px 14px; display: none;
+#panneau-parcours { left: 12px; bottom: 12px; width: 410px; max-height: calc(100% - 24px); overflow: auto; background: #0b1022f0; border: 1px solid var(--bord2); border-radius: 14px; padding: 12px 14px 14px; display: none;
   box-shadow: 0 20px 60px #000a, 0 0 0 1px #7aa2ff14 inset; backdrop-filter: blur(10px); }
 #panneau-parcours.vu { display: block; }
 #panneau-parcours.vu ~ #aide-carte { display: none; }
@@ -202,7 +205,7 @@ pre.erreur { color: #ff9a9a; }
 .filtre { background: var(--panneau2); border: 1px solid var(--bord2); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--discret); }
 .filtre.actif { color: var(--texte); border-color: var(--accent); }
 #filtre-glossaire { margin-left: auto; background: #0a0f20; border: 1px solid var(--bord2); border-radius: 8px; color: var(--texte); padding: 5px 10px; outline: none; }
-.grille-glossaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.grille-glossaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 .mot { background: var(--panneau2); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; }
 .mot h3 { margin: 0 0 6px; text-transform: none; letter-spacing: 0; color: #fff; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
 .mot h3 small { color: var(--discret); font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; }
@@ -236,7 +239,7 @@ pre.erreur { color: #ff9a9a; }
 .voisin .lbl { color: #aeb7dc; }
 pre.bloc { background: #070a16; border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; font: 12px/1.5 var(--mono); overflow: auto; color: #c8d0ee; white-space: pre; margin: 6px 0 10px; }
 pre.bloc .com { color: #5c6690; font-style: italic; } pre.bloc .str { color: #a5e075; } pre.bloc .num { color: #ffb86b; } pre.bloc .cle { color: #9cc2ff; } pre.bloc .kw { color: #ff7ab2; }
-.grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 .carte-c { background: var(--panneau2); border: 1px solid var(--bord); border-top: 2px solid var(--c, var(--accent)); border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: border-color .15s, transform .15s; }
 .carte-c:hover { border-color: var(--accent); transform: translateY(-1px); }
 .carte-c header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -286,7 +289,7 @@ pre.bloc .com { color: #5c6690; font-style: italic; } pre.bloc .str { color: #a5
 #reglages.replie .reg-resume { display: block; }
 #reglages.replie .reg-fleche, #legende.replie .reg-fleche { transform: rotate(-90deg); }
 #reglages.replie .reg-corps { display: none; }
-.reg-corps { min-height: 0; overflow: auto; scrollbar-width: thin; }
+.reg-corps { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #2a3566 transparent; }
 .reg-section { border-top: 1px solid var(--bord); padding: 6px 6px 4px; }
 .reg-intitule, .leg-intitule { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: #6f79a3; padding: 0 7px 5px; display: flex; align-items: baseline; gap: 6px; }
 .leg-intitule i { font-style: normal; text-transform: none; letter-spacing: 0; margin-left: auto; color: #5d678f; font-size: 10.5px; }
@@ -315,6 +318,129 @@ pre.bloc .com { color: #5c6690; font-style: italic; } pre.bloc .str { color: #a5
 #vue-carte:has(#panneau-parcours.vu) #section-vues { display: none; }
 .leg-tete { flex: none; display: flex; align-items: center; gap: 7px; width: 100%; background: none; border: 0; padding: 5px 7px; cursor: pointer; font-weight: 600; color: #e8ecff; font-size: 12.5px; text-align: left; border-radius: 8px; }
 #legende.replie .leg-corps { display: none; }
-.leg-corps { display: grid; gap: 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.leg-corps { display: grid; gap: 0; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #2a3566 transparent; }
 .leg-corps .leg-intitule { padding-top: 7px; border-top: 1px solid var(--bord); margin-top: 3px; }
 #legende a.calque-lien.eteint { color: #6f79a3; }
+
+/* ══ petits écrans ══
+   Les limites de largeur (1000 et 720 px) sont aussi celles d'index.js et d'outils.js. */
+
+/* Recherche sans place : une loupe, qui s'ouvre quand on la touche. */
+@container recherche (max-width: 150px) {
+  .recherche input { position: absolute; right: 0; top: 0; padding: 0; width: 34px; cursor: pointer; }
+  .recherche input::placeholder { color: transparent; }
+  .recherche kbd { display: none; }
+  .recherche::before { left: auto; right: 10px; }
+  .recherche input:focus { width: min(420px, calc(100vw - 20px)); padding: 0 38px 0 12px; cursor: text; }
+  .recherche input:focus::placeholder { color: var(--discret); }
+}
+.recherche::before { z-index: 1; }
+
+@media (max-width: 1600px) {
+  header.barre { gap: 10px; }
+  .logo #version { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .onglet { padding: 7px 8px; }
+}
+/* Le volume se déplie sous les boutons du son. */
+@media (max-width: 1400px) {
+  .son { position: relative; }
+  #volume { position: absolute; top: 34px; right: 0; width: 120px; height: 34px; margin: 0; padding: 0 12px; background: #0c1122; border-radius: 10px; box-shadow: 0 0 0 1px var(--bord2), 0 12px 30px #000a; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .son:hover #volume, .son:focus-within #volume { opacity: 1; pointer-events: auto; }
+}
+
+/* Carte serrée : elle se règle sur sa propre largeur, qu'un lecteur ouvert ou un petit écran en soit la cause. */
+@container carte (max-width: 1000px) {
+  #aide-carte { display: none; }
+}
+@container carte (max-width: 700px) or (max-height: 460px) {
+  #choix-parcours { top: 8px; left: 8px; max-height: calc(100% - 16px); }
+  .etiquette b, .etiquette.forme b { font-size: 11px; }
+  .etiquette.rang-coeur b { font-size: 12px; letter-spacing: 0; }
+  .avec-roles .etiquette:not(.focus) span { display: none; }
+  .etiquette.zone b { font-size: 9.5px; }
+  #colonne-droite { top: 8px; right: 8px; bottom: 8px; width: min(300px, calc(100% - 16px)); z-index: 6; }
+  #colonne-droite:has(#reglages.replie) { width: auto; bottom: auto; }
+  #colonne-droite:has(#reglages.replie) #legende, #reglages.replie .reg-resume { display: none; }
+  #colonne-droite:not(:has(#reglages.replie)) { overflow: auto; scrollbar-width: none; }
+  #colonne-droite:not(:has(#reglages.replie)) > * { flex: none; background: #0a0f20f5; }
+  .reg-recentrer { font-size: 0; }
+  .reg-recentrer span { font-size: 15px; line-height: 1.2; }
+  #panneau-parcours { left: 8px; bottom: 8px; width: min(380px, calc(100% - 16px)); max-height: calc(100% - 16px); }
+  #bandeau-carte { left: 8px; right: 8px; bottom: 8px; transform: none; max-width: none; font-size: 12px; }
+}
+@container carte (max-width: 560px) {
+  #panneau-parcours { width: calc(100% - 16px); max-height: 62%; }
+}
+
+/* Tablette : onglets sur leur propre ligne, explorateur en tiroir. */
+@media (max-width: 1000px) {
+  :root { --barre: 94px; }
+  header.barre { flex-wrap: wrap; align-content: space-between; padding: 9px 10px 6px; gap: 0 8px; }
+  .logo { flex: 1 1 0; min-width: 0; }
+  header .espace { display: none; }
+  .logo > div { min-width: 0; }
+  .logo b { display: block; overflow: hidden; text-overflow: ellipsis; }
+  nav.onglets { order: 9; flex: 1 0 100%; width: 100%; margin: 0; padding-right: 28px; mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .recherche { flex: 0 1 240px; }
+  #ouvrir-explorateur { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--bord); background: var(--panneau); cursor: pointer; padding: 0; }
+  main { grid-template-columns: minmax(0, 1fr) var(--lecteur); }
+  aside.explorateur { position: absolute; inset: 0 auto 0 0; width: min(330px, 86vw); z-index: 15; visibility: hidden; transform: translateX(-102%); transition: transform .25s ease, visibility .25s; }
+  #rideau { display: block; position: absolute; inset: 0; z-index: 14; background: #02040ab3; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  body.explorateur-ouvert aside.explorateur { visibility: visible; transform: none; box-shadow: 20px 0 60px #000c; }
+  body.explorateur-ouvert #rideau { opacity: 1; pointer-events: auto; }
+}
+
+/* Téléphone : la fiche partage l'écran avec la carte, en dessous ; ailleurs elle monte du bas. */
+@media (max-width: 720px) {
+  .recherche { flex: 0 0 34px; }
+  .logo svg, #volume { display: none; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--lecteur); transition: grid-template-rows .25s ease; }
+  body.lecteur-ouvert { --lecteur: 54%; }
+  aside.lecteur, body.page-active aside.lecteur { border: 0; border-top: 1px solid var(--bord2); border-radius: 14px 14px 0 0; }
+  body.page-active aside.lecteur { inset: auto 0 0 0; width: auto; height: 80%; transform: translateY(102%); box-shadow: 0 -20px 60px #000c; }
+  .lecteur-barre { position: relative; padding-top: 14px; touch-action: none; }
+  .lecteur-barre::before { content: ""; position: absolute; top: 5px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: var(--bord2); }
+  .fermer { font-size: 17px; min-width: 32px; min-height: 32px; }
+  .page { padding: 18px 16px 60px; }
+  .page h1 { font-size: 24px; }
+  .page h2 { flex-wrap: wrap; }
+  .phrase { font-size: 15px; }
+  .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colonnes { grid-template-columns: minmax(0, 1fr); }
+  .tableau { display: block; overflow-x: auto; }
+  .fiche { grid-template-columns: 84px minmax(0, 1fr); }
+  .filtres input { flex: 1 1 100%; margin: 4px 0 0; }
+  .progression { flex-wrap: wrap; }
+  .schemas { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .liste-schemas { display: flex; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--bord); scrollbar-width: none; }
+  .liste-schemas a { white-space: nowrap; padding: 6px 10px; }
+  .zone-schema { padding: 14px 14px 50px; }
+  #toast { max-width: calc(100vw - 24px); width: max-content; }
+}
+/* Fiche en plein écran : la carte garde sa taille dessous. La même limite que COMPACT, dans outils.js. */
+@media (max-width: 720px), (max-width: 1000px) and (max-height: 500px) {
+  #agrandir-lecteur { display: block; }
+  body.lecteur-ouvert.lecteur-plein { --lecteur: 0px; }
+  body.lecteur-plein aside.lecteur, body.page-active.lecteur-plein aside.lecteur { position: absolute; inset: 0; width: auto; height: auto; z-index: 12; border-radius: 0; }
+}
+/* Téléphone couché : la hauteur manque, tout tient sur une ligne. */
+@media (max-width: 1000px) and (max-height: 500px) {
+  :root { --barre: 48px; }
+  header.barre { flex-wrap: nowrap; align-content: center; padding: 0 10px; }
+  .logo { display: none; }
+  nav.onglets { order: 0; flex: 1 1 0; width: auto; }
+  .recherche { flex: 0 0 34px; }
+}
+
+/* Au doigt : des cibles plus grandes, et des champs assez gros pour que l'iPhone ne zoome pas. */
+@media (pointer: coarse) {
+  .etiquette { pointer-events: none !important; }
+  .n { padding: 7px 6px; }
+  .n .chev { width: 24px; font-size: 13px; }
+  #choix-parcours button { padding: 8px 13px; }
+  #vues button, .interrupteur, .reg-bascule, .leg-tete { padding-top: 8px; padding-bottom: 8px; }
+  #legende a { padding: 5px 7px; }
+  .pp-points button { height: 12px; }
+  .puce { padding: 5px 11px; }
+  .recherche input, .page input:not([type=checkbox]), textarea { font-size: 16px !important; }
+}

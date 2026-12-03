@@ -5,7 +5,7 @@
 // L'atlas complet : barre, explorateur, carte 3D, onglets, lecteur, recherche, parcours et clavier. Un atlas lui donne
 // ses données et ses fiches ; tout passe par des références « type:identifiant » (data-ref dans le HTML).
 
-import { $, $$, esc, puce, sansAccent } from './outils.js';
+import { $, $$, COMPACT, esc, PETIT, puce, sansAccent } from './outils.js';
 import { creerCarte } from './carte.js';
 import { creerPanneau } from './panneau.js';
 import { creerParcours } from './parcours.js';
@@ -57,6 +57,7 @@ export function creerAtlas({
   const nav = { pile: [], pos: -1 };
   function ouvrir(ref, { histo = true } = {}) {
     if (!ref) return;
+    tiroir(false);
     const [type, id] = couper(ref);
     if (type === 'tour') { parcours?.lancer(id); return; }
     if (type === 'schema') { montrerOnglet('schemas'); schemas?.choisir(id); return; }
@@ -108,8 +109,10 @@ export function creerAtlas({
   function ouvrirLecteur() {
     $('#choix-parcours').classList.add('replie');
     document.body.classList.add('lecteur-ouvert');
+    if (COMPACT.matches && parcours?.enCours) agrandir(true);
   }
-  const fermerLecteur = () => document.body.classList.remove('lecteur-ouvert');
+  const fermerLecteur = () => document.body.classList.remove('lecteur-ouvert', 'lecteur-plein');
+  const agrandir = (valeur) => document.body.classList.toggle('lecteur-plein', valeur);
   function lecteur(tete, corps) {
     $('#lecteur-tete').innerHTML = tete;
     const c = $('#lecteur-corps');
@@ -124,7 +127,12 @@ export function creerAtlas({
     const o = tous.find((x) => x.id === id);
     if (!o) return;
     ongletActif = id;
+    // Le lecteur change de place entre la carte et les pages : sans transition, sinon il traverse l'écran, vide.
+    const volet = $('.lecteur');
+    volet.style.transition = 'none';
     document.body.classList.toggle('page-active', id !== 'carte');
+    volet.getBoundingClientRect();
+    volet.style.transition = '';
     $$('.onglet').forEach((b) => b.classList.toggle('actif', b.dataset.onglet === id));
     $$('.vue').forEach((v) => { v.hidden = v.id !== `vue-${id}`; });
     if (!rendus.has(id)) {
@@ -133,10 +141,18 @@ export function creerAtlas({
       if (o.rendre) o.rendre(vue);
       else if (id === 'schemas') schemas?.monter(vue);
     }
+    const barre = $('.onglets');
+    const b = $('.onglet.actif');
+    barre.scrollLeft = b.offsetLeft - (barre.clientWidth - b.offsetWidth) / 2;
     if (id === 'carte') carte?.redimensionner();
   }
 
   // ═════════════════════════════════════════════════════════════ explorateur
+  // Sous 1000 px de large, l'explorateur est un tiroir.
+  function tiroir(ouvert) {
+    document.body.classList.toggle('explorateur-ouvert', ouvert);
+    $('#ouvrir-explorateur').setAttribute('aria-expanded', String(ouvert));
+  }
   // Groupes : [{ cle, titre, ico | couleur, lignes: [{ ref, ico, nom, couleur?, note?, lignes? }] }]
   function construireArbre(el) {
     const ligne = (l) => {
@@ -212,6 +228,25 @@ export function creerAtlas({
       if (b.dataset.onglet !== 'carte') fermerLecteur();
     }));
     $('#fermer-lecteur').addEventListener('click', fermerLecteur);
+    $('#agrandir-lecteur').addEventListener('click', () => agrandir());
+    $('#ouvrir-explorateur').addEventListener('click', () => tiroir(!document.body.classList.contains('explorateur-ouvert')));
+    $('#rideau').addEventListener('click', () => tiroir(false));
+    // Téléphone : la barre du lecteur se tire vers le haut (plein écran) ou vers le bas (réduire, puis fermer).
+    let y0 = null;
+    const barre = $('.lecteur-barre');
+    barre.addEventListener('pointerdown', (e) => { y0 = PETIT.matches && !e.target.closest('button, a') ? e.clientY : null; });
+    window.addEventListener('pointerup', (e) => {
+      if (y0 === null) return;
+      const d = e.clientY - y0;
+      y0 = null;
+      if (d < -30) agrandir(true);
+      else if (d > 30 && document.body.classList.contains('lecteur-plein') && !parcours?.enCours) agrandir(false);
+      else if (d > 30) fermerLecteur();
+    });
+    // Les flèches de navigation suivent la fiche quand la barre du haut n'a plus la place.
+    const placerFleches = () => (PETIT.matches ? $('#agrandir-lecteur') : $('.recherche')).before($('.navigation'));
+    PETIT.addEventListener('change', placerFleches);
+    placerFleches();
     $('#nav-arriere').addEventListener('click', () => naviguer(-1));
     $('#nav-avant').addEventListener('click', () => naviguer(1));
     const champ = $('#recherche');
@@ -232,6 +267,7 @@ export function creerAtlas({
       if (e.key === 'Escape') {
         if (saisie) { document.activeElement.blur(); fermerResultats(); return; }
         if (surEchap()) return;
+        if (document.body.classList.contains('explorateur-ouvert')) { tiroir(false); return; }
         if (parcours?.enCours) { parcours.quitter(); return; }
         if (carte?.focus && ongletActif === 'carte') carte.focaliser(null, false, { retour: true });
         fermerLecteur();
@@ -254,6 +290,7 @@ export function creerAtlas({
   function squelette() {
     document.body.insertAdjacentHTML('afterbegin', `
 <header class="barre">
+  <button id="ouvrir-explorateur" aria-label="Explorateur" aria-expanded="false">☰</button>
   <div class="logo">${logo}<div><b>${esc(titre)}</b><div id="version">${esc(version)}</div></div></div>
   <nav class="onglets">${tous.map((o) => `<button class="onglet" data-onglet="${o.id}">${esc(o.nom)}</button>`).join('')}</nav>
   <div class="espace"></div>
@@ -279,9 +316,10 @@ export function creerAtlas({
     ${onglets.map((o) => `<div class="vue" id="vue-${o.id}" hidden></div>`).join('')}
   </section>
   <aside class="lecteur">
-    <div class="lecteur-barre"><div id="lecteur-tete"></div><button class="fermer" id="fermer-lecteur" title="Fermer (Échap)">✕</button></div>
+    <div class="lecteur-barre"><div id="lecteur-tete"></div><button class="fermer" id="agrandir-lecteur" title="Agrandir ou réduire">⤢</button><button class="fermer" id="fermer-lecteur" title="Fermer (Échap)">✕</button></div>
     <div id="lecteur-corps"></div>
   </aside>
+  <div id="rideau"></div>
 </main>
 <div id="toast"></div>`);
   }
@@ -311,7 +349,7 @@ export function creerAtlas({
       });
       son.brancher({ musique: $('#bascule-musique'), effets: $('#bascule-effets'), volume: $('#volume'), sauf: '#arbre' });
       if (optionsParcours) {
-        parcours = creerParcours({ ...optionsParcours, son, ouvrir, carte: () => carte, panneau: () => panneau, montrerCarte: () => montrerOnglet('carte') });
+        parcours = creerParcours({ ...optionsParcours, son, ouvrir, carte: () => carte, panneau: () => panneau, montrerCarte: () => { montrerOnglet('carte'); if (COMPACT.matches) fermerLecteur(); } });
       }
       const occupe = () => !!parcours?.enCours;
       const { vues = [{ id: 'ensemble', nom: 'Ensemble', texte: '' }], interrupteurs, ...options } = optionsCarte;

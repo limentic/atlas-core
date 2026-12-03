@@ -1,7 +1,7 @@
 /*! This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 // Les réglages de la carte et sa légende : vues prêtes à l'emploi, interrupteurs, zones à isoler, calques de liens.
 
-import { $, $$, ecrire, esc, lire } from './outils.js';
+import { $, $$, ecrire, esc, lire, serree } from './outils.js';
 
 const marquer = (bouton, actif) => { if (!bouton) return; bouton.classList.toggle('actif', actif); bouton.setAttribute('aria-checked', String(actif)); };
 
@@ -72,6 +72,7 @@ export function creerPanneau({ conteneur, carte, son, cle, zones, zoneDe, noeuds
     else { basculer(id); son.arpege(actifs.has(id), 4); }
   });
   $('#recentrer').addEventListener('click', () => {
+    refermer();
     son.envol();
     son.plong('recentrer', { force: 0.6, grave: true });
     carte.recentrer();
@@ -107,6 +108,7 @@ export function creerPanneau({ conteneur, carte, son, cle, zones, zoneDe, noeuds
     if (!b) return;
     son.arpege(true, 3);
     choisirVue(b.dataset.vue);
+    refermer();
   });
 
   // ── Replis, gardés d'une visite à l'autre
@@ -130,12 +132,15 @@ export function creerPanneau({ conteneur, carte, son, cle, zones, zoneDe, noeuds
   // Carte étroite (fiche ouverte) ou parcours en cours : les réglages se replient d'eux-mêmes,
   // puis reprennent l'état choisi quand la place revient.
   function replierSelonPlace() {
-    const e = conteneur.clientWidth < 960 || occupe();
+    const e = conteneur.clientWidth < 1100 || serree(conteneur) || occupe();
     if (e === etroit) return;
     etroit = e;
     replier('#reglages', '#reg-tete', e || !!replis['#reglages']);
   }
   new ResizeObserver(replierSelonPlace).observe(conteneur);
+  // Carte très serrée (téléphone) : les réglages la recouvrent, ils se referment dès que leur effet est à voir.
+  const refermer = () => { if (serree(conteneur)) replier('#reglages', '#reg-tete', true); };
+  $('.toile', conteneur).addEventListener('pointerdown', refermer);
 
   // ── Légende : zones (survol = repérer, clic = isoler), calques de liens (clic = allumer ou fil pâle).
   function majLegende() {
@@ -164,6 +169,7 @@ export function creerPanneau({ conteneur, carte, son, cle, zones, zoneDe, noeuds
       if (zoneSeule) marquerVue(vues[0], `Zone isolée : ${zones[k].nom}. Cliquez à nouveau sur la zone dans la légende pour tout revoir.`, `◎ ${zones[k].nom}`);
       else marquerVue(vues[0]);
       majLegende();
+      refermer();
       son.arpege(!!zoneSeule, 3);
       return;
     }

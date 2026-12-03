@@ -2,7 +2,8 @@
 
 Un moteur pour raconter un système en 3D, dans le navigateur : des planètes et leurs lunes, des liens où circulent des
 particules, des parcours guidés par une comète, des fiches, une recherche et une ambiance sonore générée en direct.
-Vous apportez les données, il fait le reste. Il n'y a ni image ni fichier audio à charger.
+Vous apportez les données, il fait le reste, sur ordinateur, tablette et téléphone. Il n'y a ni image ni fichier audio à
+charger.
 
 ## Essayer
 

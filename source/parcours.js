@@ -1,7 +1,7 @@
 /*! This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 // Parcours guidés : une comète va d'un nœud à l'autre, un panneau raconte l'étape.
 
-import { $, $$, esc } from './outils.js';
+import { $, $$, COMPACT, esc, puce } from './outils.js';
 
 /**
  * `liste` : [{ id, icone, titre, intro, filtre?, etapes: [{ n: nœud, titre, texte, … }] }]
@@ -24,6 +24,8 @@ export function creerParcours({ liste, groupes = [['', liste.map((p) => p.id)]],
     const b = e.target.closest('[data-parcours]');
     if (b) { choix.classList.add('replie'); lancer(b.dataset.parcours); }
   });
+  // Peu de place : la liste attend d'être ouverte au lieu de couvrir la carte.
+  choix.classList.toggle('replie', choix.parentElement.clientWidth < 1000);
   const marquer = (id) => $$('[data-parcours]', choix).forEach((b) => b.classList.toggle('actif', b.dataset.parcours === id));
 
   function lancer(id) {
@@ -51,6 +53,7 @@ export function creerParcours({ liste, groupes = [['', liste.map((p) => p.id)]],
     marquer(null);
     const pa = panneau();
     if (pa) { pa.replierSelonPlace(); pa.filtres = filtresAvant; }
+    carte()?.degager();
     carte()?.focaliser(null);
     carte()?.restaurerVue(vueAvant);
     vueAvant = null;
@@ -61,16 +64,16 @@ export function creerParcours({ liste, groupes = [['', liste.map((p) => p.id)]],
     const precedente = rang >= 0 ? p.etapes[rang].n : null;
     rang = i;
     const s = p.etapes[i];
-    carte()?.etape(precedente, s.n);
     const n = p.etapes.length;
     const { sous, puces = '', ref, histo = false } = detail(s, i, p);
+    const voirFiche = COMPACT.matches && ref && !puces.includes(`data-ref="${esc(ref)}"`) ? puce(ref, '▤ Voir la fiche') : '';
     $('#panneau-parcours').innerHTML = `
     <div class="pp-tete"><span>${p.icone} ${esc(p.titre)}</span><button class="fermer" id="pp-fermer" title="Quitter le parcours">✕</button></div>
     <div class="pp-points">${p.etapes.map((e, j) => `<button data-etape="${j}" class="${j === i ? 'actif' : j < i ? 'vu' : ''}" title="${esc(e.titre)}"></button>`).join('')}</div>
     <div class="pp-num">Étape ${i + 1} / ${n}${sous ? ` · ${esc(sous)}` : ''}</div>
     <h3>${esc(s.titre)}</h3>
     <p>${enrichir(s.texte)}</p>
-    <div class="puces">${puces}</div>
+    <div class="puces">${puces}${voirFiche}</div>
     <div class="pp-boutons"><button class="bouton" id="pp-prec"${i === 0 ? ' disabled' : ''}>← Précédente</button>
       <button class="bouton plein" id="pp-suiv">${i === n - 1 ? 'Terminer' : 'Suivante →'}</button></div>
     ${i === 0 ? `<p class="discret petit">${enrichir(esc(p.intro))}</p>` : ''}`;
@@ -78,7 +81,12 @@ export function creerParcours({ liste, groupes = [['', liste.map((p) => p.id)]],
     $('#pp-prec').onclick = () => aller(rang - 1);
     $('#pp-suiv').onclick = () => (rang === n - 1 ? quitter(true) : aller(rang + 1));
     $$('#panneau-parcours [data-etape]').forEach((b) => { b.onclick = () => aller(Number(b.dataset.etape)); });
-    if (ref) ouvrir(ref, { histo });
+    // Au téléphone, la fiche couvrirait l'étape : elle s'ouvre par son lien, et la scène se recentre à côté du panneau.
+    const boite = $('#panneau-parcours');
+    const enBas = boite.offsetWidth > boite.parentElement.clientWidth * 0.7;
+    carte()?.degager(!COMPACT.matches ? {} : enBas ? { bas: boite.offsetHeight + 8 } : { gauche: boite.offsetWidth + 12 });
+    carte()?.etape(precedente, s.n);
+    if (ref && !COMPACT.matches) ouvrir(ref, { histo });
   }
 
   return {
