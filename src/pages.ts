@@ -2,7 +2,6 @@
 // Ready-made pages for the tabs of an atlas: the glossary and the checklist.
 
 import { ui } from './i18n'
-import type { Sound } from './sound'
 import { $, $$, chip, esc, fold, load, save } from './utils'
 
 /** `definition` is plain text, used by the filter; `html` replaces it on screen. */
@@ -64,7 +63,6 @@ export interface ChecklistOptions {
     html?: string
     items: readonly { id: string; text: string; html?: string; chips?: string }[]
   }[]
-  sound: Sound
   toast: (text: string) => void
 }
 interface Entry {
@@ -75,7 +73,7 @@ interface Entry {
 /** Boxes to tick and notes, to copy as Markdown. */
 export function checklistPage(
   view: HTMLElement,
-  { key, title, lead, placeholder, groups, sound, toast }: ChecklistOptions,
+  { key, title, lead, placeholder, groups, toast }: ChecklistOptions,
 ): void {
   const read = () => load<Record<string, Entry>>(key)
   const state = read()
@@ -113,16 +111,11 @@ export function checklistPage(
       const now = read()
       now[id] = { ...now[id], ...change }
       save(key, now)
-      return now
     }
     box.addEventListener('change', () => {
-      const now = keep({ ok: box.checked })
+      keep({ ok: box.checked })
       row.classList.toggle('done', box.checked)
       refresh()
-      // Ticked: a small rise; everything ticked: the fanfare; unticked: two notes going down.
-      if (!box.checked) sound.arpeggio(false, 2)
-      else if (all.every((it) => now[it.id]?.ok)) sound.fanfare()
-      else sound.arpeggio(true, 3)
     })
     $('.note-button', row).addEventListener('click', () => {
       note.hidden = !note.hidden

@@ -5,7 +5,7 @@
 // Music and effects share the same scale (D major pentatonic), so a pling is always in tune.
 
 import { ui } from './i18n'
-import { closest, load, save } from './utils'
+import { load, save } from './utils'
 
 // ─────────────────────────────────────────────────────────── harmony
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12)
@@ -397,7 +397,6 @@ const panOf = (x?: number) => (x !== undefined && window.innerWidth ? (x / windo
 
 interface PlingOptions {
   force?: number
-  high?: boolean
   echo?: boolean
   x?: number
 }
@@ -406,19 +405,8 @@ interface PlongOptions {
   low?: boolean
   x?: number
 }
-interface ArpeggioOptions {
-  up?: boolean
-  n?: number
-  gap?: number
-  force?: number
-}
-function plingEffect(
-  m: Engine,
-  t: number,
-  key?: string,
-  { force = 1, high = false, echo = false, x }: PlingOptions = {},
-): void {
-  const f = mtof(noteOf(key, high ? 81 : 74, high ? 95 : 90))
+function plingEffect(m: Engine, t: number, key?: string, { force = 1, echo = false, x }: PlingOptions = {}): void {
+  const f = mtof(noteOf(key, 74, 90))
   ring(m, m.fx, {
     f,
     at: t,
@@ -431,25 +419,6 @@ function plingEffect(
 }
 function plongEffect(m: Engine, t: number, key?: string, { force = 1, low = false, x }: PlongOptions = {}): void {
   plunge(m, m.fx, { f: mtof(noteOf(key, low ? 38 : 45, low ? 52 : 64)), at: t, force: 0.3 * force, pan: panOf(x) })
-}
-function arpeggioEffect(
-  m: Engine,
-  t: number,
-  { up = true, n = 4, gap = 0.085, force = 0.8 }: ArpeggioOptions = {},
-): void {
-  const notes = scale(74, 100).slice(0, n)
-  if (!up) notes.reverse()
-  notes.forEach((note, k) =>
-    ring(m, m.fx, {
-      f: mtof(note),
-      at: t + k * gap,
-      force: 0.13 * force,
-      partials: PLING,
-      pan: -0.4 + (0.8 * k) / Math.max(1, n - 1),
-      send: m.fxEcho,
-      sendGain: 0.35,
-    }),
-  )
 }
 
 // ─────────────────────────────────────────────────────────── life in the page
@@ -475,7 +444,6 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
   let engine: ReturnType<typeof createEngine<AudioContext>> | null = null
   let session: Session | null = null
   let controls: Controls | null = null
-  let lastSound = -1e9
 
   function after(s: Session, ms: number, fn: () => void): void {
     const id = window.setTimeout(() => {
@@ -588,20 +556,14 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
     volume.value = String(settings.volume)
   }
 
-  // ─────────────────────────────────────────────────────────── effects
+  // ─────────────────────────────────────────────────────────── effects: only the 3D scene plays them, never a button
   function play(fn: (m: Engine, t: number) => void): void {
-    lastSound = performance.now()
     if (settings.effects && engine) fn(engine, engine.ctx.currentTime + 0.01)
   }
 
   const sound = {
-    pling: (key?: string, o?: PlingOptions) => play((m, t) => plingEffect(m, t, key, o)),
-    plong: (key?: string, o?: PlongOptions) => play((m, t) => plongEffect(m, t, key, o)),
-    /** A barely audible glass "tick", for small gestures (chevron, hover). */
-    tick: (key?: string) =>
-      play((m, t) => ring(m, m.fx, { f: mtof(noteOf(key, 86, 98)), at: t, force: 0.035, partials: HOVER })),
     hover(key: string, x?: number) {
-      if (!settings.effects || !engine) return // a hover does not count as the sound of a click
+      if (!settings.effects || !engine) return
       ring(engine, engine.fx, {
         f: mtof(noteOf(key, 79, 93)),
         at: engine.ctx.currentTime + 0.01,
@@ -630,13 +592,6 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
     /** A camera flight: a short and discreet whoosh. */
     flight: () =>
       play((m, t) => whoosh(m, m.fx, { at: t, duration: 0.9, force: 0.1, from: 0.4, to: -0.2, sparkle: false })),
-    arpeggio: (up = true, n = 4) => play((m, t) => arpeggioEffect(m, t, { up, n })),
-    fanfare: () =>
-      play((m, t) => {
-        plongEffect(m, t, 'chord', { force: 0.9 })
-        plunge(m, m.fx, { f: mtof(50), at: t, force: 0.25 })
-        arpeggioEffect(m, t + 0.05, { n: 7, gap: 0.11, force: 0.9 })
-      }),
 
     toggleMusic(): boolean {
       if (settings.music && !session && engine)
@@ -658,8 +613,8 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
       return settings.effects
     },
 
-    /** Connects the controls of the bar, and the generic pling of buttons and links, except in the `except` zones, which play their own sounds. */
-    connect({ except, ...bar }: Controls & { except?: string }): void {
+    /** Connects the controls of the bar. */
+    connect(bar: Controls): void {
       controls = bar
       bar.music.addEventListener('click', () => sound.toggleMusic())
       bar.effects.addEventListener('click', () => sound.toggleEffects())
@@ -670,20 +625,6 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
       })
       bar.volume.addEventListener('change', store)
       refreshControls()
-      // Any button or link without an effect of its own gets a soft pling, one fixed note per label.
-      // We wait for the click to end: if a handler played its own effect in between, we stay silent.
-      const CLICKABLE =
-        'button, a, summary, .result, .chip, [data-ref], .clickable, .filter, label, input[type=checkbox]'
-      document.addEventListener('click', (e) => {
-        const el = closest(e, CLICKABLE)
-        if (!el || (except && el.closest(except))) return
-        const t = performance.now()
-        setTimeout(() => {
-          if (lastSound >= t - 150) return
-          const r = el.getBoundingClientRect()
-          sound.pling(el.textContent.trim().slice(0, 40) || el.id, { force: 0.6, x: r.left + r.width / 2 })
-        }, 0)
-      })
     },
   }
 
@@ -691,4 +632,4 @@ export function createSound({ key: prefix = 'atlas' } = {}) {
 }
 
 /** For an offline rendering (OfflineAudioContext), to measure the levels for instance. */
-export const internals = { createEngine, schedule, plingEffect, plongEffect, arpeggioEffect, whoosh, plunge }
+export const internals = { createEngine, schedule, plingEffect, plongEffect, whoosh, plunge }

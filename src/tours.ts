@@ -4,7 +4,6 @@
 import { ui } from './i18n'
 import type { AtlasMap } from './map'
 import type { Panel } from './panel'
-import type { Sound } from './sound'
 import { $, $$, closest, COMPACT, esc, isTight, known, chip } from './utils'
 
 export interface TourStep {
@@ -36,7 +35,6 @@ export interface ToursOptions<S extends TourStep = TourStep> {
   detail?: (step: S, i: number, tour: Tour<S>) => StepDetail
 }
 interface Surroundings {
-  sound: Sound
   map: () => AtlasMap | null
   panel: () => Panel | null
   open: (ref: string, options: { history: boolean }) => void
@@ -46,7 +44,7 @@ export type Tours = ReturnType<typeof createTours>
 
 export function createTours<S extends TourStep>(
   { list, groups = [{ ids: list.map((t) => t.id) }], enrich = (h) => h, detail = () => ({}) }: ToursOptions<S>,
-  { sound, map, panel, open, showMap }: Surroundings,
+  { map, panel, open, showMap }: Surroundings,
 ) {
   let current: Tour<S> | null = null
   let index = -1
@@ -112,10 +110,8 @@ export function createTours<S extends TourStep>(
     mark(id)
     goTo(0)
   }
-  function quit(finished = false): void {
+  function quit(): void {
     if (!current) return
-    if (finished) sound.fanfare()
-    else sound.plong('close', { force: 0.5, low: true })
     current = null
     index = -1
     box.classList.remove('shown')
@@ -154,9 +150,9 @@ export function createTours<S extends TourStep>(
     <div class="tour-buttons"><button class="button" id="tour-previous"${i === 0 ? ' disabled' : ''}>${ui.previousStep}</button>
       <button class="button primary" id="tour-next">${last ? ui.finishTour : ui.nextStep}</button></div>
     ${i === 0 ? `<p class="muted small">${enrich(esc(tour.intro))}</p>` : ''}`
-    $('#tour-close').onclick = () => quit()
+    $('#tour-close').onclick = quit
     $('#tour-previous').onclick = () => goTo(index - 1)
-    $('#tour-next').onclick = () => (last ? quit(true) : goTo(index + 1))
+    $('#tour-next').onclick = () => (last ? quit() : goTo(index + 1))
     $$('[data-step]', box).forEach((b, j) => {
       b.onclick = () => goTo(j)
     })

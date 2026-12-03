@@ -3,7 +3,6 @@
 
 import { ui } from './i18n'
 import type { AtlasMap, LinkType, Zone } from './map'
-import type { Sound } from './sound'
 import { $, $$, closest, esc, isTight, known, load, save } from './utils'
 
 export interface View {
@@ -32,7 +31,6 @@ export interface Switch {
 export interface PanelOptions {
   container: HTMLElement
   map: AtlasMap
-  sound: Sound
   key: string
   zones: Readonly<Record<string, Zone>>
   /** The zone of each node. */
@@ -53,7 +51,6 @@ const mark = (button: HTMLElement | null, active: boolean) => {
 export function createPanel({
   container,
   map,
-  sound,
   key,
   zones,
   nodes,
@@ -135,15 +132,10 @@ export function createPanel({
     else if (id === 'names') {
       namesBefore = null
       showNames(!names)
-    } else {
-      flip(id)
-      sound.arpeggio(active.has(id), 4)
-    }
+    } else flip(id)
   })
   $('#recenter').addEventListener('click', () => {
     closeSettings()
-    sound.flight()
-    sound.plong('recenter', { force: 0.6, low: true })
     map.recenter()
   })
 
@@ -181,7 +173,6 @@ export function createPanel({
   $('#views').addEventListener('click', (e) => {
     const b = closest(e, '[data-view]')
     if (!b) return
-    sound.arpeggio(true, 3)
     chooseView(b.dataset.view)
     closeSettings()
   })
@@ -262,11 +253,9 @@ export function createPanel({
       }
       refreshLegend()
       closeSettings()
-      sound.arpeggio(!!soloZone, 3)
     } else if (layer) {
-      const on = map.toggleLayer(layer)
+      map.toggleLayer(layer)
       refreshLegend()
-      sound.arpeggio(on, 2)
     }
   })
 

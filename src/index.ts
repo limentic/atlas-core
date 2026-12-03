@@ -312,7 +312,6 @@ export function createAtlas<S extends TourStep>({
         const children = $(':scope > .children', group)
         children.hidden = !children.hidden
         $(':scope > .row', group).classList.toggle('open', !children.hidden)
-        sound.tick(toggle.dataset.toggle)
         return
       }
       const target = closest(e, '[data-ref]')
@@ -321,7 +320,6 @@ export function createAtlas<S extends TourStep>({
       $$('.row.active', el).forEach((x) => x.classList.remove('active'))
       target.classList.add('active')
       const node = nodeOf(ref)
-      sound.object(node && !ref.includes('#') ? 'planet' : 'moon', ref, e.clientX)
       open(ref)
       if (node) map?.focusOn(node, true)
     })
@@ -370,7 +368,6 @@ export function createAtlas<S extends TourStep>({
     if (!r) return
     closeResults()
     $('#search').blur()
-    sound.pling(r.ref, { echo: true })
     follow(r.ref)
   }
 
@@ -548,7 +545,6 @@ export function createAtlas<S extends TourStep>({
       if (typeof tree === 'function') tree(treeBox)
       else buildTree(treeBox, tree)
       $('#collapse-all').addEventListener('click', () => {
-        sound.arpeggio(false, 4)
         $$('#tree .children').forEach((x) => {
           x.hidden = true
         })
@@ -558,11 +554,9 @@ export function createAtlas<S extends TourStep>({
         music: $('#toggle-music'),
         effects: $('#toggle-effects'),
         volume: $<HTMLInputElement>('#volume'),
-        except: '#tree',
       })
       if (tourOptions) {
         tours = createTours(tourOptions, {
-          sound,
           open,
           map: () => map,
           panel: () => panel,
@@ -580,7 +574,6 @@ export function createAtlas<S extends TourStep>({
         panel = createPanel({
           container,
           map,
-          sound,
           key,
           busy,
           views,

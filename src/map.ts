@@ -334,7 +334,10 @@ export function createMap({
       e.stopPropagation()
       sound?.object(voice, node ?? ref, e.clientX)
       open(ref)
-      if (node) focusOn(node, true)
+      if (node) {
+        sound?.flight()
+        focusOn(node, true)
+      }
     })
     if (node) {
       div.addEventListener('mouseenter', () => hover(node))
@@ -947,11 +950,8 @@ export function createMap({
     if (focus && !before && !busy()) viewBeforeFocus = currentView()
     hovered = null
     refresh()
-    if (focus && move) {
-      sound?.flight()
-      frame(neighborsOf(focus), { towards: focus })
-    } else if (!focus && back && viewBeforeFocus) {
-      sound?.flight()
+    if (focus && move) frame(neighborsOf(focus), { towards: focus })
+    else if (!focus && back && viewBeforeFocus) {
       flyTo(viewBeforeFocus.position, viewBeforeFocus.target)
       viewBeforeFocus = null
     }
@@ -1039,12 +1039,16 @@ export function createMap({
     }
     const target = pick(e)?.target
     if (!target) {
-      if (!busy() && focus) focusOn(null, false, { back: true })
+      if (!busy() && focus) {
+        if (viewBeforeFocus) sound?.flight()
+        focusOn(null, false, { back: true })
+      }
       return
     }
     if (target.type === 'node') {
       const def = nodes.get(target.id)?.def
       sound?.object(def?.shape ? 'shape' : 'planet', target.id, e.clientX)
+      sound?.flight()
       focusOn(target.id, true)
       open(def?.ref ?? target.id)
     } else {
@@ -1355,10 +1359,7 @@ export function createMap({
     showRing(id: string, value: boolean): void {
       const c = known(circles.get(id), `ring ${id}`)
       c.group.visible = value
-      if (value) {
-        sound?.flight()
-        stepBack(c.center, c.radius * 2.2 * (distance / START_DISTANCE))
-      }
+      if (value) stepBack(c.center, c.radius * 2.2 * (distance / START_DISTANCE))
     },
     /** A pulse on the node (and on its moon `ref`), without moving the camera. */
     ping(id: string, ref?: string): void {
@@ -1395,10 +1396,7 @@ export function createMap({
       stepNodes = departure ? [departure.id, to] : [to]
       frameStep()
       if (departure) launchComet(departure, arrival)
-      else {
-        pulse(arrival)
-        sound?.arrival(to)
-      }
+      else pulse(arrival)
     },
   }
 }
